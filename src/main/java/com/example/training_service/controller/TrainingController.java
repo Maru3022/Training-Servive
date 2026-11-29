@@ -99,7 +99,7 @@ public class TrainingController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @Parameter(description = "End date (inclusive), format: yyyy-MM-dd") @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @PageableDefault(size = 20, sort = "training_date") Pageable pageable) {
+            @PageableDefault(size = 20) Pageable pageable) {
         UUID effectiveUserId = "ADMIN".equals(role) && userId != null
                 ? userId : RequestIdentity.userId(authenticatedId);
         return ResponseEntity.ok(trainingService.getFilteredTrainings(effectiveUserId, status, from, to, pageable));
