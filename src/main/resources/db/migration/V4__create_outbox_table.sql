@@ -10,5 +10,8 @@ CREATE TABLE IF NOT EXISTS outbox (
     processed_at TIMESTAMP WITHOUT TIME ZONE
 );
 
-CREATE INDEX IF NOT EXISTS idx_outbox_status_created ON outbox(status, created_at);
-CREATE INDEX IF NOT EXISTS idx_outbox_status_next_retry ON outbox(status, next_retry_at);
+CREATE TABLE IF NOT EXISTS inbox (
+    event_id VARCHAR(128) PRIMARY KEY,
+    topic VARCHAR(255),
+    processed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
+);
