@@ -27,6 +27,12 @@ public class OutboxEvent {
     @Enumerated(EnumType.STRING)
     private Status status;
 
+    @Column(name = "retry_count")
+    private Integer retryCount = 0;
+
+    @Column(name = "next_retry_at")
+    private LocalDateTime nextRetryAt;
+
     private LocalDateTime createdAt;
     private LocalDateTime processedAt;
 
