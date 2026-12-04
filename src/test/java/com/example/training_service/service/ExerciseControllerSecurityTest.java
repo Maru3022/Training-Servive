@@ -21,9 +21,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(ExerciseController.class)
+@WebMvcTest(value = ExerciseController.class, properties = "internal.gateway.secret=test-gateway-secret")
 @ActiveProfiles("test")
 class ExerciseControllerSecurityTest {
+
+    private static final String INTERNAL_GATEWAY_SECRET = "test-gateway-secret";
 
     @Autowired
     private MockMvc mockMvc;
@@ -50,23 +52,37 @@ class ExerciseControllerSecurityTest {
     }
 
     @Test
+    void rejectsForgedAdminRoleWithoutGatewaySecret() throws Exception {
+        mockMvc.perform(post("/api/v1/exercises")
+                        .header("X-User-Role", "ADMIN")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_EXERCISE))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(exerciseService);
+    }
+
+    @Test
     void catalogMutationsRejectNonAdminRoles() throws Exception {
         UUID exerciseId = UUID.randomUUID();
 
         mockMvc.perform(post("/api/v1/exercises")
                         .header("X-User-Role", "ATHLETE")
+                        .header("X-Internal-Gateway-Secret", INTERNAL_GATEWAY_SECRET)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_EXERCISE))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(put("/api/v1/exercises/{id}", exerciseId)
                         .header("X-User-Role", "COACH")
+                        .header("X-Internal-Gateway-Secret", INTERNAL_GATEWAY_SECRET)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_EXERCISE))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(delete("/api/v1/exercises/{id}", exerciseId)
-                        .header("X-User-Role", "ATHLETE"))
+                        .header("X-User-Role", "ATHLETE")
+                        .header("X-Internal-Gateway-Secret", INTERNAL_GATEWAY_SECRET))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(exerciseService);
@@ -79,6 +95,7 @@ class ExerciseControllerSecurityTest {
 
         mockMvc.perform(post("/api/v1/exercises")
                         .header("X-User-Role", "ADMIN")
+                        .header("X-Internal-Gateway-Secret", INTERNAL_GATEWAY_SECRET)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_EXERCISE))
                 .andExpect(status().isCreated());
