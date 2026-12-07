@@ -36,9 +36,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
                 "org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration," +
                 "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration," +
                 "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration," +
-                "org.springframework.boot.data.redis.autoconfigure.RedisAutoConfiguration," +
-                "org.springframework.boot.data.redis.autoconfigure.RedisReactiveAutoConfiguration," +
-                "org.springframework.boot.data.redis.autoconfigure.RedisRepositoriesAutoConfiguration," +
+                "org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration," +
+                "org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration," +
+                "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration," +
                 "org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration," +
                 "org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration",
         "spring.kafka.bootstrap-servers=",
