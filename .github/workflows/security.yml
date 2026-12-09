@@ -50,7 +50,12 @@ jobs:
         with:
           fetch-depth: 0
       - name: Scan git history
-        run: docker run --rm -v "${{ github.workspace }}:/repo" zricethezav/gitleaks:v8.30.0 detect --source=/repo --log-opts=HEAD --exit-code=1
+        run: docker run --rm -v "${{ github.workspace }}:/repo" zricethezav/gitleaks:v8.30.0 detect --source=/repo --log-opts=HEAD --redact=100 --report-format sarif --report-path /repo/gitleaks.sarif --exit-code=1
+      - name: Upload Gitleaks findings
+        if: always()
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          sarif_file: gitleaks.sarif
 
   vulnerability-scan:
     name: Trivy filesystem and configuration scan
