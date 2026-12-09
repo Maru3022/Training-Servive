@@ -51,6 +51,8 @@ Only apply the application manifests after both Secrets exist.
 
 ## Production controls
 
+The in-repository Kafka Deployment is a single-node PLAINTEXT development/integration fixture. Do not expose or deploy it as a production broker. Production must use an approved Kafka service with SASL/SCRAM authentication over TLS, broker authorization, network restrictions, and rotated credentials. The Prometheus lifecycle reload endpoint is intentionally disabled; update configuration through a controlled rollout instead.
+
 Kubernetes Secret data is base64-encoded, not encrypted at rest by default. Enable API-server encryption at rest, enforce least-privilege RBAC, audit Secret access, and preferably use an approved external secret manager. Use a dedicated database role with only the required schema privileges. Rotate credentials through a reviewed secret-management process.
 
 Do not reuse local Compose credentials, CI placeholders, or the Gateway shared secret as a database password, JWT signing key, Redis password, or Grafana credential.
