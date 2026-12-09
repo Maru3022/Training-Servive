@@ -34,7 +34,7 @@ INTERNAL_GATEWAY_SECRET=<independent-long-random-secret>
 On Linux:
 
 ```sh
-chmod 600 /secure/path/postgres.credentials.env /secure/path/gateway.secret.env
+chmod 600 /secure/path/postgres.credentials.env /secure/path/gateway.secret.env /secure/path/training.auth.env /secure/path/redis.credentials.env /secure/path/grafana.credentials.env
 kubectl create secret generic training-postgres-credentials -n training \
   --from-env-file=/secure/path/postgres.credentials.env --dry-run=client -o yaml | kubectl apply -f -
 kubectl create secret generic fitflow-internal-secrets -n training \
