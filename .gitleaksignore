@@ -1,0 +1,4 @@
+# Exact historical false positive: CI-only INTERNAL_GATEWAY_SECRET placeholder.
+# It was never a production credential and has been replaced with per-run values.
+# Keep the original commit history intact; ignore only this fingerprint.
+fa8f631b322b9430e99cd1b84f407e6dd24c11d6:.github/workflows/main.yml:generic-api-key:69
