@@ -12,6 +12,7 @@ RUN mvn clean package -DskipTests
 
 # Этап 2: Создание финального легкого образа
 FROM eclipse-temurin:17-jre-alpine
+RUN apk upgrade --no-cache
 WORKDIR /app
 RUN addgroup -S -g 10001 spring && adduser -S -u 10001 -G spring spring
 COPY --chown=10001:10001 --from=build /app/target/*.jar app.jar
