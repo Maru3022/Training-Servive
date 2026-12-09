@@ -131,7 +131,6 @@ class TrainingControllerTest {
                                 .header("X-User-Id", userId.toString())
                                 .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                                 .header("X-User-Role", "USER"))
-                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(trainingId.toString()))
                 .andExpect(jsonPath("$.training_name").value("Morning Run"));
