@@ -1,3 +1,5 @@
+# Development-only single-node PLAINTEXT KRaft broker. Do not deploy to production.
+# Production must use an independently managed Kafka endpoint with SASL/SCRAM over TLS.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
