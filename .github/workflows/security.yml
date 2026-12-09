@@ -64,7 +64,6 @@ jobs:
           set -e
           if [ -s "$RUNNER_TEMP/gitleaks-report.json" ]; then
             jq -r '.[] | [.RuleID, .File, .StartLine, .Commit, .Fingerprint] | @tsv' "$RUNNER_TEMP/gitleaks-report.json" | sed 's/^/Gitleaks finding: /'
-              "$RUNNER_TEMP/gitleaks-report.json"
           fi
           exit "$scan_status"
       - name: Upload redacted Gitleaks report
@@ -109,7 +108,3 @@ jobs:
           path: trivy-results.json
           if-no-files-found: ignore
           retention-days: 7
-        if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
-        with:
-          sarif_file: trivy-results.sarif
