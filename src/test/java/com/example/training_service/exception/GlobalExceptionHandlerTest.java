@@ -17,7 +17,7 @@ class GlobalExceptionHandlerTest {
     void returnsNotFoundForUnmappedResourcesWithoutExposingFrameworkDetails() {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/actuator/env");
         NoResourceFoundException exception =
-                new NoResourceFoundException(HttpMethod.GET, "/actuator/env");
+                new NoResourceFoundException(HttpMethod.GET, "/actuator/env", "/actuator/env");
 
         var response = handler.handleNoResourceFound(exception, request);
 
