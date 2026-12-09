@@ -23,7 +23,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: myuser
-          POSTGRES_PASSWORD: secret
+          POSTGRES_PASSWORD: ${{ format('fitflow-ci-postgres-{0}-{1}', github.run_id, github.run_attempt) }}
           POSTGRES_DB: mydatabase
         ports:
           - 44322:5432
@@ -62,11 +62,11 @@ jobs:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: localhost:9092
       SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:44322/mydatabase
       SPRING_DATASOURCE_USERNAME: myuser
-      SPRING_DATASOURCE_PASSWORD: secret
+      SPRING_DATASOURCE_PASSWORD: ${{ format('fitflow-ci-postgres-{0}-{1}', github.run_id, github.run_attempt) }}
       SPRING_DATA_REDIS_HOST: localhost
       SPRING_DATA_REDIS_PORT: 6379
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
-      INTERNAL_GATEWAY_SECRET: ci-placeholder-at-least-32-bytes
+      INTERNAL_GATEWAY_SECRET: ${{ format('fitflow-ci-gateway-{0}-{1}', github.run_id, github.run_attempt) }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
