@@ -6,6 +6,9 @@ The Kubernetes workloads require externally provisioned Secrets in namespace `tr
 
 - `training-postgres-credentials`: keys `username` and `password`. Used by both the Training Service and PostgreSQL.
 - `fitflow-internal-secrets`: key `INTERNAL_GATEWAY_SECRET`. Used to authenticate trusted Gateway identity headers.
+- `training-auth-credentials`: key `JWT_SECRET`. A dedicated high-entropy signing key for Training-Service access and refresh tokens.
+- `training-redis-credentials`: key `password`. Redis authentication password, shared only with Training-Service and Redis.
+- `grafana-admin-credentials`: keys `username` and `password`. Dedicated Grafana administrator credentials.
 
 ## Provisioning
 
@@ -36,6 +39,12 @@ kubectl create secret generic training-postgres-credentials -n training \
   --from-env-file=/secure/path/postgres.credentials.env --dry-run=client -o yaml | kubectl apply -f -
 kubectl create secret generic fitflow-internal-secrets -n training \
   --from-env-file=/secure/path/gateway.secret.env --dry-run=client -o yaml | kubectl apply -f -
+kubectl create secret generic training-auth-credentials -n training \
+  --from-env-file=/secure/path/training.auth.env --dry-run=client -o yaml | kubectl apply -f -
+kubectl create secret generic training-redis-credentials -n training \
+  --from-env-file=/secure/path/redis.credentials.env --dry-run=client -o yaml | kubectl apply -f -
+kubectl create secret generic grafana-admin-credentials -n training \
+  --from-env-file=/secure/path/grafana.credentials.env --dry-run=client -o yaml | kubectl apply -f -
 ```
 
 Only apply the application manifests after both Secrets exist.
@@ -44,4 +53,4 @@ Only apply the application manifests after both Secrets exist.
 
 Kubernetes Secret data is base64-encoded, not encrypted at rest by default. Enable API-server encryption at rest, enforce least-privilege RBAC, audit Secret access, and preferably use an approved external secret manager. Use a dedicated database role with only the required schema privileges. Rotate credentials through a reviewed secret-management process.
 
-Do not reuse local Compose credentials, CI placeholders, or the Gateway shared secret as a database password.
+Do not reuse local Compose credentials, CI placeholders, or the Gateway shared secret as a database password, JWT signing key, Redis password, or Grafana credential.
