@@ -63,7 +63,7 @@ jobs:
           scan_status=$?
           set -e
           if [ -s "$RUNNER_TEMP/gitleaks-report.json" ]; then
-            jq -r '.[] | "Gitleaks finding: rule=\(.RuleID) file=\(.File) line=\(.StartLine) commit=\(.Commit)"' \
+            jq -r '.[] | [.RuleID, .File, .StartLine, .Commit] | @tsv' "$RUNNER_TEMP/gitleaks-report.json" | sed 's/^/Gitleaks finding: /'
               "$RUNNER_TEMP/gitleaks-report.json"
           fi
           exit "$scan_status"
