@@ -32,7 +32,19 @@ spec:
               drop: ["ALL"]
           ports:
             - containerPort: 6379
-          command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+          command: ["redis-server"]
+          args: ["--save", "60", "1", "--loglevel", "warning", "--requirepass", "$(REDIS_PASSWORD)"]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: training-redis-credentials
+                  key: password
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: training-redis-credentials
+                  key: password
           volumeMounts:
             - name: redis-data
               mountPath: /data
