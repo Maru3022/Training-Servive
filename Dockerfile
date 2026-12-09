@@ -13,11 +13,9 @@ RUN mvn clean package -DskipTests
 # Этап 2: Создание финального легкого образа
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-RUN addgroup -S spring && adduser -S spring -G spring
-USER spring:spring
-
-# Копируем созданный JAR файл из этапа сборки
-COPY --from=build /app/target/*.jar app.jar
+RUN addgroup -S -g 10001 spring && adduser -S -u 10001 -G spring spring
+COPY --chown=10001:10001 --from=build /app/target/*.jar app.jar
+USER 10001:10001
 
 EXPOSE 8085
 
