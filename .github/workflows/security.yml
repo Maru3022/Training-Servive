@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, feat/training-boot4-eureka-discovery]
   push:
-    branches: [main]
+    branches: [main, security/full-k8s-and-gateway-hardening]
   schedule:
     - cron: '23 4 * * 1'
   workflow_dispatch:
