@@ -3,6 +3,7 @@ package com.example.training_service.controller;
 import com.example.training_service.dto.auth.AuthResponse;
 import com.example.training_service.dto.auth.LoginRequest;
 import com.example.training_service.dto.auth.RefreshRequest;
+import com.example.training_service.dto.auth.LogoutRequest;
 import com.example.training_service.dto.auth.RegisterRequest;
 import com.example.training_service.service.AuthService;
 import jakarta.validation.Valid;
@@ -35,5 +36,11 @@ public class AuthController {
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest request) {
         return authService.refresh(request.refreshToken());
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody LogoutRequest request) {
+        authService.logout(request.refreshToken(), request.revokeAllSessions());
+        return ResponseEntity.noContent().build();
     }
 }

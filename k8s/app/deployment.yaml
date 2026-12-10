@@ -49,6 +49,8 @@ spec:
               value: "fitflow"
             - name: JWT_ACCESS_AUDIENCE
               value: "fitflow-api"
+            - name: JWT_REFRESH_AUDIENCE
+              value: "fitflow-auth"
             - name: SPRING_DATA_REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
