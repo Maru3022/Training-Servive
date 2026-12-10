@@ -1,5 +1,5 @@
--- Create the core JPA tables before V3 adds profile and duration columns.
--- IF NOT EXISTS keeps this safe for databases whose schema was previously created by Hibernate.
+-- Core tables required by the Training JPA model.
+-- V2_5 runs after the legacy credentials migration and before V3 adds profile fields.
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY,
     username VARCHAR(64) NOT NULL UNIQUE,
