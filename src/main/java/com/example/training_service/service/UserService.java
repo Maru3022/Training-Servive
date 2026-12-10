@@ -10,6 +10,7 @@ import com.example.training_service.outbox.OutboxEvent;
 import com.example.training_service.outbox.OutboxEventRepository;
 import com.example.training_service.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
@@ -17,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -25,13 +27,23 @@ public class UserService {
     private final UserRepository userRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
+    private final Optional<RefreshTokenService> refreshTokenService;
 
     public UserService(UserRepository userRepository,
                        OutboxEventRepository outboxEventRepository,
                        ObjectMapper objectMapper) {
+        this(userRepository, outboxEventRepository, objectMapper, Optional.empty());
+    }
+
+    @Autowired
+    public UserService(UserRepository userRepository,
+                       OutboxEventRepository outboxEventRepository,
+                       ObjectMapper objectMapper,
+                       Optional<RefreshTokenService> refreshTokenService) {
         this.userRepository = userRepository;
         this.outboxEventRepository = outboxEventRepository;
         this.objectMapper = objectMapper;
+        this.refreshTokenService = refreshTokenService;
     }
 
     @Transactional
@@ -122,6 +134,7 @@ public class UserService {
         User user = findOrThrow(id);
         user.setActive(false);
         userRepository.save(user);
+        refreshTokenService.ifPresent(service -> service.revokeAllForUser(id));
     }
 
     @CacheEvict(value = "users", key = "#id")
@@ -130,6 +143,7 @@ public class UserService {
         if (!userRepository.existsById(id)) {
             throw new EntityNotFoundException("User", id);
         }
+        refreshTokenService.ifPresent(service -> service.revokeAllForUser(id));
         userRepository.deleteById(id);
     }
 
