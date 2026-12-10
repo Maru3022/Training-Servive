@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.UUID;
 
@@ -62,7 +63,7 @@ public class JwtTokenService {
     public IssuedRefreshToken issueRefreshToken(User user) {
         Instant now = Instant.now();
         String jti = UUID.randomUUID().toString();
-        Instant expiresAt = now.plusMillis(refreshExpirationMs);
+        Instant expiresAt = now.plusMillis(refreshExpirationMs).truncatedTo(ChronoUnit.SECONDS);
         String token = createToken(user, "refresh", refreshExpirationMs, jti, now);
         return new IssuedRefreshToken(token, jti, expiresAt);
     }
@@ -116,7 +117,7 @@ public class JwtTokenService {
                 .claim("role", user.getRole().name())
                 .claim("type", type)
                 .issuedAt(Date.from(issuedAt))
-                .expiration(Date.from(issuedAt.plusMillis(lifetimeMs)))
+                .expiration(Date.from(issuedAt.plusMillis(lifetimeMs).truncatedTo(ChronoUnit.SECONDS)))
                 .signWith(signingKey)
                 .compact();
     }
