@@ -6,6 +6,7 @@ import com.example.training_service.repository.ExerciseSetRepository;
 import com.example.training_service.repository.TrainingCabinetRepository;
 import com.example.training_service.repository.TrainingRepository;
 import com.example.training_service.repository.UserRepository;
+import com.example.training_service.service.RefreshTokenService;
 import io.micrometer.tracing.Tracer;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
@@ -70,6 +71,9 @@ class TrainingServiceApplicationTests {
 
     @MockitoBean
     private UserRepository userRepository;
+
+    @MockitoBean
+    private RefreshTokenService refreshTokenService;
 
     @MockitoBean
     private ExerciseRepository exerciseRepository;
