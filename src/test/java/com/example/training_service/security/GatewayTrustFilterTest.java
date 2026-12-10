@@ -9,19 +9,61 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class GatewayTrustFilterTest {
     @Test
-    void rejectsForgedIdentityFromDirectRequest() throws Exception {
+    void rejectsRequestsWithoutGatewaySecretEvenWhenIdentityHeadersAreAbsent() throws Exception {
         var request = new MockHttpServletRequest();
-        request.addHeader("X-User-Role", "ADMIN");
         var response = new MockHttpServletResponse();
+
         new GatewayTrustFilter("gateway-secret").doFilter(request, response, new MockFilterChain());
+
         assertEquals(403, response.getStatus());
     }
 
     @Test
-    void rejectsForgedIdentityWithIncorrectInternalGatewaySecret() throws Exception {
+    void rejectsForgedIdentityFromDirectRequest() throws Exception {
         var request = new MockHttpServletRequest();
         request.addHeader("X-User-Role", "ADMIN");
+        var response = new MockHttpServletResponse();
+
+        new GatewayTrustFilter("gateway-secret").doFilter(request, response, new MockFilterChain());
+
+        assertEquals(403, response.getStatus());
+    }
+
+    @Test
+    void rejectsIncorrectInternalGatewaySecret() throws Exception {
+        var request = new MockHttpServletRequest();
         request.addHeader(GatewayTrustFilter.SECRET_HEADER, "incorrect-gateway-secret");
+        var response = new MockHttpServletResponse();
+
+        new GatewayTrustFilter("gateway-secret").doFilter(request, response, new MockFilterChain());
+
+        assertEquals(403, response.getStatus());
+    }
+
+    @Test
+    void allowsTrustedGatewayRequestsWithoutIdentityHeadersForPublicRoutes() throws Exception {
+        var request = new MockHttpServletRequest();
+        request.addHeader(GatewayTrustFilter.SECRET_HEADER, "gateway-secret");
+        var response = new MockHttpServletResponse();
+
+        new GatewayTrustFilter("gateway-secret").doFilter(request, response, new MockFilterChain());
+
+        assertEquals(200, response.getStatus());
+    }
+
+    @Test
+    void allowsUnauthenticatedKubernetesHealthProbes() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/actuator/health/readiness");
+        var response = new MockHttpServletResponse();
+
+        new GatewayTrustFilter("gateway-secret").doFilter(request, response, new MockFilterChain());
+
+        assertEquals(200, response.getStatus());
+    }
+
+    @Test
+    void doesNotExemptNonGetHealthRequests() throws Exception {
+        var request = new MockHttpServletRequest("POST", "/actuator/health");
         var response = new MockHttpServletResponse();
 
         new GatewayTrustFilter("gateway-secret").doFilter(request, response, new MockFilterChain());
