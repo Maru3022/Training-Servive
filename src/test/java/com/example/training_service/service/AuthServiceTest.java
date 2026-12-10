@@ -19,6 +19,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -45,9 +46,9 @@ class AuthServiceTest {
                 .role(Role.ATHLETE)
                 .active(true)
                 .build();
-        when(userService.toDTO(user)).thenReturn(UserDTO.builder().id(USER_ID).username("athlete").build());
-        when(jwtTokenService.createAccessToken(user)).thenReturn("new-access-token");
-        when(jwtTokenService.getAccessExpirationSeconds()).thenReturn(900L);
+        lenient().when(userService.toDTO(user)).thenReturn(UserDTO.builder().id(USER_ID).username("athlete").build());
+        lenient().when(jwtTokenService.createAccessToken(user)).thenReturn("new-access-token");
+        lenient().when(jwtTokenService.getAccessExpirationSeconds()).thenReturn(900L);
     }
 
     @Test
