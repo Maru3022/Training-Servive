@@ -2,7 +2,7 @@ name: Security
 
 on:
   pull_request:
-    branches: [main, feat/training-boot4-eureka-discovery]
+    branches: [main, feat/training-boot4-eureka-discovery, security/full-k8s-and-gateway-hardening]
   push:
     branches: [main, security/full-k8s-and-gateway-hardening]
   schedule:
