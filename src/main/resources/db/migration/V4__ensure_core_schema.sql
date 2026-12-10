@@ -1,5 +1,5 @@
--- Ensure all application tables exist for databases previously initialized by Hibernate
--- before Flyway was enabled. This migration is additive and never drops or rewrites data.
+-- Additive compatibility migration for databases initialized before Flyway owned
+-- the complete Training schema. Existing rows and tables are preserved.
 CREATE TABLE IF NOT EXISTS training_cabinets (
     id UUID PRIMARY KEY,
     correlation_id VARCHAR(128) NOT NULL UNIQUE,
@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS outbox (
     processed_at TIMESTAMP WITHOUT TIME ZONE
 );
 
+-- Add nullable/profile columns without rewriting existing user or training data.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(72);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS description VARCHAR(500);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE;
