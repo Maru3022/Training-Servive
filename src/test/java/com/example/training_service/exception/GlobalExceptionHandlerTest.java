@@ -35,7 +35,7 @@ class GlobalExceptionHandlerTest {
     void returnsMethodNotAllowedForUnsupportedHttpMethods() {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/auth/register");
         HttpRequestMethodNotSupportedException exception =
-                new HttpRequestMethodNotSupportedException("GET", Set.of(HttpMethod.POST));
+                new HttpRequestMethodNotSupportedException("GET", Set.of("POST"));
 
         var response = handler.handleMethodNotSupported(exception, request);
 
