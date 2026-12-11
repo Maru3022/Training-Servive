@@ -59,6 +59,32 @@ class JwtTokenServiceTest {
         org.junit.jupiter.api.Assertions.assertTrue(!claims.getNotBefore().after(now));
     }
 
+
+    private String signedRefreshToken(String audience) {
+        var builder = Jwts.builder()
+                .issuer("fitflow-test")
+                .subject(UUID.randomUUID().toString())
+                .claim("type", "refresh")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 60_000));
+        if (audience != null) {
+            builder.audience().add(audience).and();
+        }
+        return builder.signWith(verificationKey).compact();
+    }
+
+    @Test
+    void refreshTokenRejectsWrongAudience() {
+        assertThrows(AuthenticationException.class,
+                () -> tokens.parseRefreshToken(signedRefreshToken("another-api")));
+    }
+
+    @Test
+    void refreshTokenRejectsMissingAudience() {
+        assertThrows(AuthenticationException.class,
+                () -> tokens.parseRefreshToken(signedRefreshToken(null)));
+    }
+
     @Test
     void accessTokenCannotBeUsedAsRefreshToken() {
         User user = User.builder()
