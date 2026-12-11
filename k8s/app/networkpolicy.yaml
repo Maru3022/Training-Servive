@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: training-service-ingress
+  namespace: training
+spec:
+  podSelector:
+    matchLabels:
+      app: training-service
+  policyTypes:
+    - Ingress
+  ingress:
+    # Public API traffic reaches the service only through API Gateway.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: fitness-platform
+          podSelector:
+            matchLabels:
+              app: api-gateway
+      ports:
+        - protocol: TCP
+          port: 8085
+    # Saga orchestration invokes internal training workflows.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: saga-orchestrator
+          podSelector:
+            matchLabels:
+              app: saga-orchestrator
+      ports:
+        - protocol: TCP
+          port: 8085
+    # The in-namespace Prometheus instance scrapes metrics and health.
+    - from:
+        - podSelector:
+            matchLabels:
+              app: prometheus
+      ports:
+        - protocol: TCP
+          port: 8085

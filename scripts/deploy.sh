@@ -77,6 +77,7 @@ kubectl rollout status deployment/redis    -n "$NAMESPACE" --timeout=60s
 kubectl rollout status deployment/kafka    -n "$NAMESPACE" --timeout=120s
 
 info "Deploying Training Service..."
+kubectl apply -f "$K8S/app/networkpolicy.yaml"
 kubectl apply -f "$K8S/app/deployment.yaml"
 kubectl apply -f "$K8S/app/service.yaml"
 

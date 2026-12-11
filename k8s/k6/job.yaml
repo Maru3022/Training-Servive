@@ -14,10 +14,21 @@ spec:
         app: k6
     spec:
       restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: k6
           # grafana/k6 image has built-in Prometheus Remote Write output
           image: grafana/k6:0.51.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           args:
             - run
             - /scripts/script.js
@@ -40,9 +51,13 @@ spec:
               memory: "256Mi"
               cpu: "500m"
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
             - name: k6-scripts
               mountPath: /scripts
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: k6-scripts
           configMap:
             name: k6-script

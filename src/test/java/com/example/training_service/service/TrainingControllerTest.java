@@ -34,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     "spring.datasource.url=jdbc:postgresql://localhost:44322/mydatabase",
     "spring.datasource.username=myuser",
     "spring.datasource.password=secret",
+    "internal.gateway.secret=test-only-internal-gateway-secret",
     "spring.data.redis.host=localhost",
     "spring.data.redis.port=6379",
     "spring.kafka.bootstrap-servers=localhost:9092"
@@ -77,6 +78,7 @@ class TrainingControllerTest {
         mockMvc.perform(
                         post(BASE_URL + "/bulk-load")
                                 .header("X-User-Role", "ADMIN")
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                                 .param("count", "100")
                                 .param("batchSize", "10")
                 )
@@ -92,6 +94,7 @@ class TrainingControllerTest {
         mockMvc.perform(
                         post(BASE_URL)
                                 .header("X-User-Id", userId.toString())
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(defaultDto)))
                 .andExpect(status().isAccepted())
@@ -103,6 +106,7 @@ class TrainingControllerTest {
         mockMvc.perform(
                         post(BASE_URL)
                                 .header("X-User-Id", userId.toString())
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"invalid\": \"json\"}")
                 )
@@ -125,6 +129,7 @@ class TrainingControllerTest {
         mockMvc.perform(
                         get(BASE_URL + "/{id}", trainingId)
                                 .header("X-User-Id", userId.toString())
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                                 .header("X-User-Role", "USER"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(trainingId.toString()))
@@ -158,7 +163,9 @@ class TrainingControllerTest {
         mockMvc.perform(
                         put(BASE_URL + "/{id}", trainingId)
                                 .header("X-User-Id", userId.toString())
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                                 .header("X-User-Role", "USER")
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(requestDto))
                 ).andExpect(status().isOk())
@@ -173,7 +180,9 @@ class TrainingControllerTest {
         mockMvc.perform(
                 delete(BASE_URL + "/{id}", trainingId)
                         .header("X-User-Id", userId.toString())
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                         .header("X-User-Role", "USER")
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
         ).andExpect(status().isNoContent());
 
         verify(trainingService).deleteTraining(trainingId);
@@ -206,7 +215,9 @@ class TrainingControllerTest {
         mockMvc.perform(
                         patch(BASE_URL + "/sets/{setId}", setId)
                                 .header("X-User-Id", userId.toString())
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                                 .header("X-User-Role", "ATHLETE")
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(setDTO))
                 ).andExpect(status().isOk())
@@ -223,7 +234,9 @@ class TrainingControllerTest {
         mockMvc.perform(
                 delete(BASE_URL + "/exercises/{exerciseId}", exerciseId)
                         .header("X-User-Id", userId.toString())
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
                         .header("X-User-Role", "ATHLETE")
+                                .header("X-Internal-Gateway-Secret", "test-only-internal-gateway-secret")
         ).andExpect(status().isNoContent());
 
         verify(trainingService).deleteSpecificTraining(exerciseId);
