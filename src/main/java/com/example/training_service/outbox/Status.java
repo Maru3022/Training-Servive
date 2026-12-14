@@ -1,5 +1,9 @@
 package com.example.training_service.outbox;
 
 public enum Status {
-    PENDING, SENT, FAILED
+    PENDING,
+    PROCESSING,
+    RETRY_WAIT,
+    SENT,
+    DEAD
 }
