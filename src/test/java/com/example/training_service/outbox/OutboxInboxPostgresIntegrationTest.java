@@ -65,7 +65,11 @@ class OutboxInboxPostgresIntegrationTest {
                 .extracting(OutboxEvent::getStatus, OutboxEvent::getRetryCount)
                 .containsExactly(Status.PROCESSING, 1);
 
-        outboxClaimService.markFailed(saved.getId(), new IllegalStateException("broker unavailable"));
+        String claimToken = claimed.stream()
+                .filter(item -> item.getId().equals(saved.getId()))
+                .findFirst().orElseThrow().getClaimToken();
+        outboxClaimService.markFailed(saved.getId(), claimToken,
+                new IllegalStateException("broker unavailable"));
 
         OutboxEvent failed = outboxEventRepository.findById(saved.getId()).orElseThrow();
         assertThat(failed.getStatus()).isEqualTo(Status.DEAD);
@@ -83,8 +87,12 @@ class OutboxInboxPostgresIntegrationTest {
         event.setMaxRetries(3);
         OutboxEvent saved = outboxEventRepository.saveAndFlush(event);
 
-        outboxClaimService.claimBatch(10);
-        outboxClaimService.markFailed(saved.getId(), new IllegalStateException("temporary failure"));
+        List<OutboxEvent> claimed = outboxClaimService.claimBatch(10);
+        String claimToken = claimed.stream()
+                .filter(item -> item.getId().equals(saved.getId()))
+                .findFirst().orElseThrow().getClaimToken();
+        outboxClaimService.markFailed(saved.getId(), claimToken,
+                new IllegalStateException("temporary failure"));
 
         OutboxEvent retry = outboxEventRepository.findById(saved.getId()).orElseThrow();
         assertThat(retry.getStatus()).isEqualTo(Status.RETRY_WAIT);
@@ -108,11 +116,22 @@ class OutboxInboxPostgresIntegrationTest {
         event.setStatus(Status.PROCESSING);
         event.setRetryCount(1);
         event.setLockedUntil(LocalDateTime.now().minusSeconds(1));
+        event.setClaimToken("expired-claim");
         OutboxEvent saved = outboxEventRepository.saveAndFlush(event);
 
         List<OutboxEvent> claimed = outboxClaimService.claimBatch(10);
+        OutboxEvent newClaim = claimed.stream()
+                .filter(item -> item.getId().equals(saved.getId()))
+                .findFirst().orElseThrow();
 
-        assertThat(claimed).extracting(OutboxEvent::getId).contains(saved.getId());
-        assertThat(outboxEventRepository.findById(saved.getId()).orElseThrow().getRetryCount()).isEqualTo(2);
+        assertThat(newClaim.getRetryCount()).isEqualTo(2);
+        assertThat(newClaim.getClaimToken()).isNotBlank().isNotEqualTo("expired-claim");
+        assertThat(outboxClaimService.markSent(saved.getId(), "expired-claim")).isFalse();
+        assertThat(outboxClaimService.markFailed(saved.getId(), "expired-claim",
+                new IllegalStateException("stale worker"))).isFalse();
+
+        OutboxEvent stillOwned = outboxEventRepository.findById(saved.getId()).orElseThrow();
+        assertThat(stillOwned.getStatus()).isEqualTo(Status.PROCESSING);
+        assertThat(stillOwned.getClaimToken()).isEqualTo(newClaim.getClaimToken());
     }
 }

@@ -38,6 +38,7 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> 
             UPDATE outbox
             SET status = 'DEAD',
                 locked_until = NULL,
+                claim_token = NULL,
                 next_retry_at = NULL,
                 last_error = COALESCE(last_error, 'Processing lease expired after maximum attempts')
             WHERE status = 'PROCESSING'

@@ -44,6 +44,9 @@ public class OutboxEvent {
     @Column(name = "locked_until")
     private LocalDateTime lockedUntil;
 
+    @Column(name = "claim_token", length = 36)
+    private String claimToken;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

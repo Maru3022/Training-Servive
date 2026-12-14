@@ -6,12 +6,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class OutboxClaimService {
 
-    private static final long LEASE_SECONDS = 60;
+    private static final long LEASE_SECONDS = 300;
     private static final long MAX_BACKOFF_SECONDS = 300;
     private static final int MAX_ERROR_LENGTH = 4000;
 
@@ -30,41 +31,41 @@ public class OutboxClaimService {
         for (OutboxEvent event : claimed) {
             event.setStatus(Status.PROCESSING);
             event.setRetryCount(event.getRetryCount() + 1);
+            event.setClaimToken(UUID.randomUUID().toString());
             event.setLockedUntil(now.plusSeconds(LEASE_SECONDS));
         }
         return outboxEventRepository.saveAll(claimed);
     }
 
     @Transactional
-    public void markSent(Long eventId) {
-        OutboxEvent event = outboxEventRepository.findByIdForUpdate(eventId)
-                .orElseThrow(() -> new IllegalStateException("Claimed outbox event disappeared: " + eventId));
-
-        if (event.getStatus() != Status.PROCESSING) {
-            return;
+    public boolean markSent(Long eventId, String claimToken) {
+        OutboxEvent event = findOwnedClaim(eventId, claimToken);
+        if (event == null) {
+            return false;
         }
 
         event.setStatus(Status.SENT);
         event.setProcessedAt(LocalDateTime.now());
         event.setNextRetryAt(null);
         event.setLockedUntil(null);
+        event.setClaimToken(null);
         event.setLastError(null);
         outboxEventRepository.save(event);
+        return true;
     }
 
     @Transactional
-    public void markFailed(Long eventId, Exception failure) {
-        OutboxEvent event = outboxEventRepository.findByIdForUpdate(eventId)
-                .orElseThrow(() -> new IllegalStateException("Claimed outbox event disappeared: " + eventId));
-
-        if (event.getStatus() != Status.PROCESSING) {
-            return;
+    public boolean markFailed(Long eventId, String claimToken, Exception failure) {
+        OutboxEvent event = findOwnedClaim(eventId, claimToken);
+        if (event == null) {
+            return false;
         }
 
         LocalDateTime now = LocalDateTime.now();
         String message = failure.getClass().getSimpleName() + ": " + String.valueOf(failure.getMessage());
         event.setLastError(message.substring(0, Math.min(message.length(), MAX_ERROR_LENGTH)));
         event.setLockedUntil(null);
+        event.setClaimToken(null);
 
         if (event.getRetryCount() >= event.getMaxRetries()) {
             event.setStatus(Status.DEAD);
@@ -77,5 +78,18 @@ public class OutboxClaimService {
         }
 
         outboxEventRepository.save(event);
+        return true;
+    }
+
+    private OutboxEvent findOwnedClaim(Long eventId, String claimToken) {
+        OutboxEvent event = outboxEventRepository.findByIdForUpdate(eventId)
+                .orElseThrow(() -> new IllegalStateException("Claimed outbox event disappeared: " + eventId));
+
+        if (event.getStatus() != Status.PROCESSING
+                || claimToken == null
+                || !claimToken.equals(event.getClaimToken())) {
+            return null;
+        }
+        return event;
     }
 }
