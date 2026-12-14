@@ -1,11 +1,14 @@
 package com.example.training_service;
 
+import com.example.training_service.inbox.InboxEventRepository;
 import com.example.training_service.outbox.OutboxEventRepository;
 import com.example.training_service.repository.ExerciseRepository;
 import com.example.training_service.repository.ExerciseSetRepository;
+import com.example.training_service.repository.FitnessRepository;
 import com.example.training_service.repository.TrainingCabinetRepository;
 import com.example.training_service.repository.TrainingRepository;
 import com.example.training_service.repository.UserRepository;
+import com.example.training_service.repository.WorkoutRepository;
 import io.micrometer.tracing.Tracer;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
@@ -62,36 +65,19 @@ class TrainingServiceApplicationTests {
     @Autowired
     private Tracer tracer;
 
-    @MockitoBean
-    private TrainingRepository trainingRepository;
-
-    @MockitoBean
-    private ExerciseSetRepository exerciseSetRepository;
-
-    @MockitoBean
-    private UserRepository userRepository;
-
-    @MockitoBean
-    private ExerciseRepository exerciseRepository;
-
-    @MockitoBean
-    private OutboxEventRepository outboxEventRepository;
-
-    @MockitoBean
-    private TrainingCabinetRepository trainingCabinetRepository;
-
-    @MockitoBean
-    private RedisConnectionFactory redisConnectionFactory;
-
-    @MockitoBean
-    private KafkaTemplate<String, Object> kafkaTemplate;
-
-    @MockitoBean
-    private KafkaTemplate<String, String> outboxKafkaTemplate;
-
-    @MockitoBean
-    private KafkaProperties kafkaProperties;
-
+    @MockitoBean private TrainingRepository trainingRepository;
+    @MockitoBean private ExerciseSetRepository exerciseSetRepository;
+    @MockitoBean private UserRepository userRepository;
+    @MockitoBean private ExerciseRepository exerciseRepository;
+    @MockitoBean private FitnessRepository fitnessRepository;
+    @MockitoBean private WorkoutRepository workoutRepository;
+    @MockitoBean private OutboxEventRepository outboxEventRepository;
+    @MockitoBean private InboxEventRepository inboxEventRepository;
+    @MockitoBean private TrainingCabinetRepository trainingCabinetRepository;
+    @MockitoBean private RedisConnectionFactory redisConnectionFactory;
+    @MockitoBean private KafkaTemplate<String, Object> kafkaTemplate;
+    @MockitoBean private KafkaTemplate<String, String> outboxKafkaTemplate;
+    @MockitoBean private KafkaProperties kafkaProperties;
     @MockitoBean(name = "sagaKafkaListenerContainerFactory")
     private ConcurrentKafkaListenerContainerFactory<String, String> sagaKafkaListenerContainerFactory;
 

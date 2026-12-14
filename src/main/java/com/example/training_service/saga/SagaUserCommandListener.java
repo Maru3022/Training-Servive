@@ -1,8 +1,10 @@
 package com.example.training_service.saga;
 
+import com.example.training_service.inbox.InboxDeduplicationService;
 import com.example.training_service.outbox.OutboxEvent;
 import com.example.training_service.outbox.OutboxEventRepository;
 import com.example.training_service.service.UserService;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,52 +20,72 @@ import java.util.UUID;
 @Slf4j
 public class SagaUserCommandListener {
 
+    private static final String TOPIC = "saga-user-command";
+    private static final String RESPONSE_TOPIC = "saga-user-response";
+
     private final UserService userService;
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
+    private final InboxDeduplicationService inboxDeduplicationService;
 
-    @KafkaListener(topics = "saga-user-command", containerFactory = "sagaKafkaListenerContainerFactory",
+    @KafkaListener(topics = TOPIC, containerFactory = "sagaKafkaListenerContainerFactory",
             groupId = "training-service-saga")
     @Transactional
     public void onCommand(SagaCommandEvent event) {
-        log.info("Received saga-user-command: sagaId={}, status={}", event.getSagaId(), event.getStatus());
-
+        if (event == null) {
+            throw new IllegalArgumentException("Saga command is required");
+        }
         if (!"ROLLBACK".equals(event.getStatus())) {
-            return; // USER не имеет forward-команды
+            log.debug("Ignoring unsupported USER saga command status={} sagaId={}",
+                    event.getStatus(), event.getSagaId());
+            return;
+        }
+        if (event.getSagaId() == null || event.getSagaId().isBlank()) {
+            throw new IllegalArgumentException("sagaId is required for USER rollback");
         }
 
+        Object userIdRaw = event.getData() != null ? event.getData().get("userId") : null;
+        if (userIdRaw == null) {
+            throw new IllegalArgumentException("ROLLBACK saga command must contain userId");
+        }
+
+        String identity = event.getEventId();
+        if (identity == null || identity.isBlank()) {
+            identity = event.getSagaId() + ":" + event.getStep() + ":" + event.getStatus();
+        }
+        if (!inboxDeduplicationService.markIfFirst(TOPIC, identity)) {
+            log.info("Ignoring duplicate USER rollback command: sagaId={}", event.getSagaId());
+            return;
+        }
+
+        UUID userId;
         try {
-            Object userIdRaw = event.getData() != null ? event.getData().get("userId") : null;
-            if (userIdRaw == null) {
-                log.error("ROLLBACK saga-user-command without userId, sagaId={}", event.getSagaId());
-                return;
-            }
-            UUID userId = UUID.fromString(userIdRaw.toString());
-            userService.softDelete(userId);
-            log.info("User {} soft-deleted as compensation for saga {}", userId, event.getSagaId());
-        } catch (Exception e) {
-            log.error("Failed to compensate USER step for saga {}: {}", event.getSagaId(), e.getMessage(), e);
+            userId = UUID.fromString(userIdRaw.toString());
+        } catch (IllegalArgumentException invalidUserId) {
+            throw new IllegalArgumentException("Saga USER rollback contains an invalid userId", invalidUserId);
         }
 
-        publishResponse(event, "ROLLBACK_DONE", null);
+        userService.softDelete(userId);
+        publishResponse(event, userId);
+        log.info("User {} soft-deleted as compensation for saga {}", userId, event.getSagaId());
     }
 
-    private void publishResponse(SagaCommandEvent command, String status, Map<String, Object> data) {
+    private void publishResponse(SagaCommandEvent command, UUID userId) {
         try {
             SagaResponseEvent response = new SagaResponseEvent();
             response.setEventId(UUID.randomUUID().toString());
             response.setSagaId(command.getSagaId());
             response.setStep("USER");
-            response.setStatus(status);
-            response.setData(data);
+            response.setStatus("ROLLBACK_DONE");
+            response.setData(Map.of("userId", userId.toString()));
 
             OutboxEvent outboxEvent = new OutboxEvent();
-            outboxEvent.setTopic("saga-user-response");
+            outboxEvent.setTopic(RESPONSE_TOPIC);
             outboxEvent.setKey(command.getSagaId());
             outboxEvent.setPayload(objectMapper.writeValueAsString(response));
             outboxEventRepository.save(outboxEvent);
-        } catch (Exception e) {
-            log.error("Failed to publish saga-user-response: {}", e.getMessage(), e);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Failed to serialize saga-user-response", exception);
         }
     }
 }

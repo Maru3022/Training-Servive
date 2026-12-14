@@ -1,64 +1,51 @@
 package com.example.training_service.kafka;
 
 import com.example.training_service.event.TrainingCreatedEvent;
-import com.example.training_service.event.TrainingStatusChangedEvent;
 import com.example.training_service.event.TrainingNotificationEvent;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.support.SendResult;
+import com.example.training_service.event.TrainingStatusChangedEvent;
+import com.example.training_service.outbox.OutboxEvent;
+import com.example.training_service.outbox.OutboxEventRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
-
-import java.util.concurrent.CompletableFuture;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@ConditionalOnExpression("!'${spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
 public class TrainingEventProducer {
 
-    private static final Logger log = LoggerFactory.getLogger(TrainingEventProducer.class);
+    private final OutboxEventRepository outboxEventRepository;
+    private final ObjectMapper objectMapper;
 
-    private final KafkaTemplate<String, Object> kafkaTemplate;
-
-    public TrainingEventProducer(KafkaTemplate<String, Object> kafkaTemplate) {
-        this.kafkaTemplate = kafkaTemplate;
+    public TrainingEventProducer(OutboxEventRepository outboxEventRepository, ObjectMapper objectMapper) {
+        this.outboxEventRepository = outboxEventRepository;
+        this.objectMapper = objectMapper;
     }
 
+    @Transactional
     public void sendTrainingCreated(TrainingCreatedEvent event) {
         String key = event.getTrainingId().toString();
-        CompletableFuture<SendResult<String, Object>> future =
-                kafkaTemplate.send(KafkaTopics.TRAINING_CREATED, key, event);
-        kafkaTemplate.send(KafkaTopics.TRAINING_NOTIFICATIONS, key,
+        enqueue(KafkaTopics.TRAINING_CREATED, key, event);
+        enqueue(KafkaTopics.TRAINING_NOTIFICATIONS, key,
                 new TrainingNotificationEvent(
                         event.getUserId(), null, event.getTrainingName(),
                         event.getTrainingDate().toString(), "PLANNED", null, java.util.List.of()));
-
-        future.whenComplete((result, ex) -> {
-            if (ex != null) {
-                log.error("Failed to send TrainingCreatedEvent for trainingId={}: {}",
-                        event.getTrainingId(), ex.getMessage(), ex);
-            } else {
-                log.info("TrainingCreatedEvent sent successfully for trainingId={}, offset={}",
-                        event.getTrainingId(),
-                        result.getRecordMetadata().offset());
-            }
-        });
     }
 
+    @Transactional
     public void sendTrainingStatusChanged(TrainingStatusChangedEvent event) {
         String key = event.getTrainingId().toString();
-        CompletableFuture<SendResult<String, Object>> future =
-                kafkaTemplate.send(KafkaTopics.TRAINING_STATUS_CHANGED, key, event);
+        enqueue(KafkaTopics.TRAINING_STATUS_CHANGED, key, event);
+    }
 
-        future.whenComplete((result, ex) -> {
-            if (ex != null) {
-                log.error("Failed to send TrainingStatusChangedEvent for trainingId={}: {}",
-                        event.getTrainingId(), ex.getMessage(), ex);
-            } else {
-                log.info("TrainingStatusChangedEvent sent successfully for trainingId={}, offset={}",
-                        event.getTrainingId(),
-                        result.getRecordMetadata().offset());
-            }
-        });
+    private void enqueue(String topic, String key, Object payload) {
+        try {
+            OutboxEvent outboxEvent = new OutboxEvent();
+            outboxEvent.setTopic(topic);
+            outboxEvent.setKey(key);
+            outboxEvent.setPayload(objectMapper.writeValueAsString(payload));
+            outboxEventRepository.save(outboxEvent);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Failed to serialize event for topic " + topic, exception);
+        }
     }
 }

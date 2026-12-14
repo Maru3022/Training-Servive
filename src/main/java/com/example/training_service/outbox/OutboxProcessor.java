@@ -1,41 +1,64 @@
 package com.example.training_service.outbox;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Service
-@RequiredArgsConstructor
-@Slf4j
+@ConditionalOnExpression("!'" + "$" + "{spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
 public class OutboxProcessor {
 
-    private final OutboxEventRepository outboxEventRepository;
+    private static final Logger log = LoggerFactory.getLogger(OutboxProcessor.class);
+    private static final int BATCH_SIZE = 10;
+    private static final long SEND_TIMEOUT_SECONDS = 20;
+
+    private final OutboxClaimService outboxClaimService;
     private final KafkaTemplate<String, String> kafkaTemplate;
 
-    @Scheduled(fixedDelay = 3000)
-    @Transactional
+    public OutboxProcessor(
+            OutboxClaimService outboxClaimService,
+            @Qualifier("outboxKafkaTemplate") KafkaTemplate<String, String> kafkaTemplate) {
+        this.outboxClaimService = outboxClaimService;
+        this.kafkaTemplate = kafkaTemplate;
+    }
+
+    @Scheduled(fixedDelay = 1000L)
     public void processOutbox() {
-        List<OutboxEvent> pending = outboxEventRepository.findByStatusOrderByCreatedAt(Status.PENDING, org.springframework.data.domain.PageRequest.of(0, 50));
-        for (OutboxEvent event : pending) {
+        List<OutboxEvent> claimed = outboxClaimService.claimBatch(BATCH_SIZE);
+        for (OutboxEvent event : claimed) {
             try {
-                kafkaTemplate.send(event.getTopic(), event.getKey(), event.getPayload()).get();
-                event.setStatus(Status.SENT);
-                event.setProcessedAt(LocalDateTime.now());
-                outboxEventRepository.save(event);
-                log.info("Outbox event {} sent to {}", event.getId(), event.getTopic());
-            } catch (InterruptedException e) {
+                SendResult<String, String> result = kafkaTemplate
+                        .send(event.getTopic(), event.getKey(), event.getPayload())
+                        .get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                if (!outboxClaimService.markSent(event.getId(), event.getClaimToken())) {
+                    log.warn("Outbox event {} was delivered by a stale lease; the current claim was left unchanged",
+                            event.getId());
+                    continue;
+                }
+                log.info("Outbox event {} delivered to {} at partition {} offset {}",
+                        event.getId(), event.getTopic(),
+                        result.getRecordMetadata().partition(),
+                        result.getRecordMetadata().offset());
+            } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
-                throw new IllegalStateException("Outbox publishing interrupted", e);
-            } catch (Exception e) {
-                log.error("Error sending outbox event {}: {}", event.getId(), e.getMessage());
-                event.setStatus(Status.FAILED);
-                outboxEventRepository.save(event);
+                log.warn("Outbox publishing interrupted; event {} will be reclaimed after its lease expires",
+                        event.getId());
+                return;
+            } catch (Exception failure) {
+                boolean updated = outboxClaimService.markFailed(event.getId(), event.getClaimToken(), failure);
+                if (updated) {
+                    log.error("Outbox event {} failed; retry state persisted", event.getId(), failure);
+                } else {
+                    log.warn("Ignoring failure from stale Outbox lease for event {}", event.getId());
+                }
             }
         }
     }

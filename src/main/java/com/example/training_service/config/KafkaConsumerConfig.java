@@ -14,7 +14,6 @@ import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.ContainerProperties;
 import org.springframework.kafka.listener.DefaultErrorHandler;
-import org.springframework.kafka.support.converter.JsonMessageConverter;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.util.backoff.ExponentialBackOff;
@@ -24,10 +23,10 @@ import java.util.Map;
 
 @EnableKafka
 @Configuration
-@ConditionalOnExpression("!'${spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
+@ConditionalOnExpression("!'" + "$" + "{spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
 public class KafkaConsumerConfig {
 
-    @Value("${spring.kafka.bootstrap-servers}")
+    @Value("$" + "{spring.kafka.bootstrap-servers}")
     private String bootstrapServers;
 
     private final ObjectMapper objectMapper;
@@ -64,7 +63,7 @@ public class KafkaConsumerConfig {
         factory.setCommonErrorHandler(new DefaultErrorHandler(
                 new org.springframework.kafka.listener.DeadLetterPublishingRecoverer(kafkaTemplate),
                 new ExponentialBackOff(1000L, 5)));
-        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
+        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.RECORD);
         return factory;
     }
 }
