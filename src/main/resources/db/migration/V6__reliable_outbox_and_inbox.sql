@@ -16,14 +16,16 @@ UPDATE outbox SET status = 'PENDING' WHERE status IS NULL;
 UPDATE outbox
 SET status = 'DEAD',
     next_retry_at = NULL,
-    locked_until = NULL
+    locked_until = NULL,
+    claim_token = NULL
 WHERE status = 'FAILED'
   AND retry_count >= max_retries;
 
 UPDATE outbox
 SET status = 'RETRY_WAIT',
     next_retry_at = COALESCE(next_retry_at, CURRENT_TIMESTAMP),
-    locked_until = NULL
+    locked_until = NULL,
+    claim_token = NULL
 WHERE status = 'FAILED';
 
 CREATE TABLE IF NOT EXISTS inbox (
