@@ -13,7 +13,7 @@ import org.springframework.kafka.core.ProducerFactory;
 import java.util.Map;
 
 @Configuration
-@ConditionalOnExpression("!'\${spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
+@ConditionalOnExpression("!'" + "$" + "{spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
 public class OutboxKafkaConfig {
 
     @Bean

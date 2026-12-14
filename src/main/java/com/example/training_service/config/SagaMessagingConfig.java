@@ -20,7 +20,7 @@ import org.springframework.util.backoff.ExponentialBackOff;
 import java.util.Map;
 
 @Configuration
-@ConditionalOnExpression("!'\${spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
+@ConditionalOnExpression("!'" + "$" + "{spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
 public class SagaMessagingConfig {
 
     @Bean

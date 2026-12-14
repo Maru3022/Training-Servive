@@ -1,5 +1,6 @@
 package com.example.training_service;
 
+import com.example.training_service.inbox.InboxEventRepository;
 import com.example.training_service.outbox.OutboxEventRepository;
 import com.example.training_service.repository.ExerciseRepository;
 import com.example.training_service.repository.ExerciseSetRepository;
@@ -76,6 +77,9 @@ class TrainingServiceApplicationTests {
 
     @MockitoBean
     private OutboxEventRepository outboxEventRepository;
+
+    @MockitoBean
+    private InboxEventRepository inboxEventRepository;
 
     @MockitoBean
     private TrainingCabinetRepository trainingCabinetRepository;

@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 @Service
-@ConditionalOnExpression("!'\${spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
+@ConditionalOnExpression("!'" + "$" + "{spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
 public class OutboxProcessor {
 
     private static final Logger log = LoggerFactory.getLogger(OutboxProcessor.class);
@@ -30,7 +30,7 @@ public class OutboxProcessor {
         this.kafkaTemplate = kafkaTemplate;
     }
 
-    @Scheduled(fixedDelayString = "\${fitflow.outbox.poll-interval-ms:1000}")
+    @Scheduled(fixedDelay = 1000L)
     public void processOutbox() {
         List<OutboxEvent> claimed = outboxClaimService.claimBatch(BATCH_SIZE);
         for (OutboxEvent event : claimed) {

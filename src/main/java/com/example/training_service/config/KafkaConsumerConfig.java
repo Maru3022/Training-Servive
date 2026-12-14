@@ -23,10 +23,10 @@ import java.util.Map;
 
 @EnableKafka
 @Configuration
-@ConditionalOnExpression("!'\${spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
+@ConditionalOnExpression("!'" + "$" + "{spring.kafka.bootstrap-servers:}'.trim().isEmpty()")
 public class KafkaConsumerConfig {
 
-    @Value("\${spring.kafka.bootstrap-servers}")
+    @Value("$" + "{spring.kafka.bootstrap-servers}")
     private String bootstrapServers;
 
     private final ObjectMapper objectMapper;
