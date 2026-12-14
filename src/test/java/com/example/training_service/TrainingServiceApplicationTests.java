@@ -3,9 +3,11 @@ package com.example.training_service;
 import com.example.training_service.outbox.OutboxEventRepository;
 import com.example.training_service.repository.ExerciseRepository;
 import com.example.training_service.repository.ExerciseSetRepository;
+import com.example.training_service.repository.FitnessRepository;
 import com.example.training_service.repository.TrainingCabinetRepository;
 import com.example.training_service.repository.TrainingRepository;
 import com.example.training_service.repository.UserRepository;
+import com.example.training_service.repository.WorkoutRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,36 +34,18 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 class TrainingServiceApplicationTests {
 
-    @MockBean
-    private TrainingRepository trainingRepository;
-
-    @MockBean
-    private ExerciseSetRepository exerciseSetRepository;
-
-    @MockBean
-    private UserRepository userRepository;
-
-    @MockBean
-    private ExerciseRepository exerciseRepository;
-
-    @MockBean
-    private OutboxEventRepository outboxEventRepository;
-
-    @MockBean
-    private TrainingCabinetRepository trainingCabinetRepository;
-
-    @MockBean
-    private RedisConnectionFactory redisConnectionFactory;
-
-    @MockBean
-    private KafkaTemplate<String, Object> kafkaTemplate;
-
-    @MockBean
-    private KafkaTemplate<String, String> outboxKafkaTemplate;
-
-    @MockBean
-    private KafkaProperties kafkaProperties;
-
+    @MockBean private TrainingRepository trainingRepository;
+    @MockBean private ExerciseSetRepository exerciseSetRepository;
+    @MockBean private UserRepository userRepository;
+    @MockBean private ExerciseRepository exerciseRepository;
+    @MockBean private FitnessRepository fitnessRepository;
+    @MockBean private WorkoutRepository workoutRepository;
+    @MockBean private OutboxEventRepository outboxEventRepository;
+    @MockBean private TrainingCabinetRepository trainingCabinetRepository;
+    @MockBean private RedisConnectionFactory redisConnectionFactory;
+    @MockBean private KafkaTemplate<String, Object> kafkaTemplate;
+    @MockBean private KafkaTemplate<String, String> outboxKafkaTemplate;
+    @MockBean private KafkaProperties kafkaProperties;
     @MockBean(name = "sagaKafkaListenerContainerFactory")
     private ConcurrentKafkaListenerContainerFactory<String, String> sagaKafkaListenerContainerFactory;
 
