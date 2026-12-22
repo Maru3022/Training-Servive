@@ -24,6 +24,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <spring-cloud.version>2025.1.5</spring-cloud.version>
         <testcontainers.version>1.20.6</testcontainers.version>
+            <httpclient5.version>5.6.4</httpclient5.version>
+        <tomcat.version>11.0.29</tomcat.version>
     </properties>
 
     <dependencies>
