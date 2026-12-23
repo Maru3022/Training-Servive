@@ -67,30 +67,38 @@ flowchart LR
 
 ## 🔌 API
 
-Ключевые REST-операции сервиса:
+Ключевые REST-операции сервиса. Пути указаны полностью, вместе с API-префиксом:
 
 | Метод | Endpoint | Назначение |
 |---|---|---|
-| POST | /trainings | Создать тренировку |
-| GET | /trainings | Получить список с фильтрами и пагинацией |
-| GET | /trainings/{id} | Получить тренировку |
-| PUT | /trainings/{id} | Обновить тренировку |
-| DELETE | /trainings/{id} | Удалить тренировку |
-| PATCH | /trainings/sets/{setId} | Обновить параметры подхода |
-| GET | /users/{id}/trainings | История тренировок пользователя |
-| GET | /users/{id}/stats | Агрегированная статистика |
-| GET | /exercises | Каталог упражнений |
+| POST | `/api/v1/auth/register` | Регистрация пользователя |
+| POST | `/api/v1/auth/login` | Вход пользователя |
+| POST | `/api/v1/auth/refresh` | Обновление access token |
+| POST | `/api/v1/trainings` | Создать тренировку |
+| GET | `/api/v1/trainings` | Получить список с фильтрами и пагинацией |
+| GET | `/api/v1/trainings/{id}` | Получить тренировку |
+| PUT | `/api/v1/trainings/{id}` | Полностью обновить тренировку |
+| DELETE | `/api/v1/trainings/{id}` | Удалить тренировку |
+| PATCH | `/api/v1/trainings/sets/{setId}` | Изменить параметры подхода |
+| DELETE | `/api/v1/trainings/exercises/{exerciseId}` | Удалить подход/упражнение из тренировки |
+| GET | `/api/v1/users/me` | Получить профиль текущего пользователя |
+| GET | `/api/v1/users/{id}/trainings` | История тренировок пользователя |
+| GET | `/api/v1/users/{id}/stats` | Агрегированная статистика пользователя |
+| GET | `/api/v1/exercises` | Каталог упражнений |
+| GET / POST | `/api/v1/exercises/{id}` / `/api/v1/exercises` | Получить, создать или обновить упражнение (см. Swagger для полного контракта) |
+
+Для user-scoped операций контроллеры ожидают `X-User-Id`; операции с проверкой роли также используют `X-User-Role`. В интеграционном потоке FitFlow эти заголовки формирует доверенный API Gateway после проверки JWT.
 
 <details>
 <summary><strong>Служебные и документационные endpoints</strong></summary>
 
 | Endpoint | Назначение |
 |---|---|
-| /swagger-ui/index.html | Swagger UI / OpenAPI |
-| /v3/api-docs | OpenAPI JSON |
-| /actuator/health | Health check |
-| /actuator/prometheus | Метрики Prometheus |
-| /trainings/bulk-load?count=&batchSize= | Генерация тестовых данных; использовать только в контролируемой среде |
+| `/swagger-ui/index.html` | Swagger UI |
+| `/v3/api-docs` | OpenAPI JSON |
+| `/actuator/health` | Health check |
+| `/actuator/prometheus` | Метрики Prometheus |
+| `/api/v1/trainings/bulk-load?count=&batchSize=` | Генерация тестовых данных; требует административную роль, использовать только в контролируемой среде |
 
 </details>
 
