@@ -1,180 +1,131 @@
+<div align="center">
+
 # 🏋️ Training Service
 
-Core-сервис фитнес-платформы [FitFlow](https://github.com/Maru3022/project-hub) — управляет тренировками, упражнениями и пользовательскими «кабинетами», участвует в распределённой Saga-транзакции и отдаёт статистику по прогрессу пользователя.
+**Тренировки, упражнения и пользовательские кабинеты в FitFlow**
 
-[![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk)](.)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.0-brightgreen?logo=spring)](.)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Flyway-336791?logo=postgresql)](.)
-[![Kafka](https://img.shields.io/badge/Apache%20Kafka-Event%20Driven-231F20?logo=apachekafka)](.)
-[![Redis](https://img.shields.io/badge/Redis-Cache-DC382D?logo=redis)](.)
-[![K8s](https://img.shields.io/badge/Kubernetes-k6%20load--tested-326CE5?logo=kubernetes)](.)
+[![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.10-brightgreen?logo=springboot)](https://spring.io/projects/spring-boot)
+[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.1.5-6DB33F?logo=spring)](https://spring.io/projects/spring-cloud)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-persistence-4169E1?logo=postgresql)](https://www.postgresql.org/)
+[![Kafka](https://img.shields.io/badge/Kafka-events-231F20?logo=apachekafka)](https://kafka.apache.org/)
+[![Redis](https://img.shields.io/badge/Redis-cache-DC382D?logo=redis)](https://redis.io/)
+[![CI](https://github.com/Maru3022/Training-Servive/actions/workflows/main.yml/badge.svg?branch=feat%2Fauth-logout-refresh-rotation)](https://github.com/Maru3022/Training-Servive/actions/workflows/main.yml)
+[![Security](https://github.com/Maru3022/Training-Servive/actions/workflows/security.yml/badge.svg?branch=feat%2Fauth-logout-refresh-rotation)](https://github.com/Maru3022/Training-Servive/actions/workflows/security.yml)
+
+[Обзор платформы](https://github.com/Maru3022/project-hub) · [API-документация](API-DOCUMENTATION.md) · [Kubernetes guide](K8S-GUIDE.md) · [Открытый PR](https://github.com/Maru3022/Training-Servive/pull/7)
+
+</div>
 
 ---
 
-## Что делает сервис
+## Навигация
 
-- **CRUD тренировок и подходов** — создание тренировки с набором упражнений (`sets`), фильтрация по пользователю/статусу/диапазону дат с пагинацией, частичное обновление веса/повторов/порядка подхода.
-- **Каталог упражнений** — отдельный CRUD по группам мышц (`MuscleGroup`).
-- **Пользователи и статистика** — история тренировок пользователя и агрегированная статистика (`/users/{id}/stats`): объём, частота, прогресс по упражнениям.
-- **Участие в Saga "CREATE_PROGRAM"** — при регистрации пользователя слушает команду от [Saga Orchestrator](https://github.com/Maru3022/Saga-Orchestrator) и создаёт `TrainingCabinet`, с идемпотентной обработкой повторов и компенсацией (откатом) при ошибке в одном из последующих шагов саги.
-- **Bulk-loader** — служебный эндпоинт для массовой генерации тренировок, используется как сид-данные перед нагрузочным тестированием.
+- [Задачи сервиса](#-задачи-сервиса)
+- [Архитектура](#-архитектура-и-потоки-данных)
+- [Инженерные решения](#-ключевые-инженерные-решения)
+- [API](#-api)
+- [Локальная разработка](#-локальная-разработка)
+- [Конфигурация и безопасность](#-конфигурация-и-безопасность)
+- [Экосистема FitFlow](#-экосистема-fitflow)
 
-## Архитектура взаимодействий
+## 🎯 Задачи сервиса
 
-```
-                         ┌──────────────────┐
-                         │   API Gateway     │
-                         └────────┬─────────┘
-                                  │ /api/training/**
-                                  ▼
-                         ┌──────────────────┐        register      ┌──────────────┐
-                         │  Training Service ├──────────────────────►   Eureka     │
-                         └────────┬─────────┘                       └──────────────┘
-                                  │
-              ┌───────────────────┼────────────────────┐
-              ▼                   ▼                     ▼
-        PostgreSQL            Redis-кэш             Apache Kafka
-     (trainings, sets,      (Training по id)     training.created
-      exercises, users,                           training.status-changed
-      training_cabinet)                           saga.cabinet.create / response / compensate
-                                                            ▲
-                                                            │
-                                                  ┌──────────────────┐
-                                                  │ Saga Orchestrator │
-                                                  └──────────────────┘
-```
+Training Service — бизнес-сервис, отвечающий за тренировочные данные и связанные пользовательские сущности.
 
-## Saga: как сервис участвует в распределённой транзакции
-
-Training Service — один из шагов саги **CREATE_PROGRAM**, которая запускается при регистрации нового пользователя.
-
-1. Слушает `saga.cabinet.create` → создаёт `TrainingCabinet` для пользователя.
-2. Идемпотентность: повторная доставка с тем же `correlationId` **не создаёт второй кабинет**, а просто переотправляет тот же успешный ответ — защита от дублей при at-least-once delivery в Kafka.
-3. Публикует результат в `saga.cabinet.response` (`success: true/false`) — оркестратор продвигает сагу дальше или запускает компенсацию.
-4. Если падает следующий шаг саги (например, расчёт питания) — оркестратор присылает `saga.cabinet.compensate`, сервис помечает кабинет как `DELETED`. Никаких ручных «исправлений в БД» — откат бизнес-транзакции описан в коде.
-
-Кроме саги, сервис использует **транзакционный Outbox** (`UserService`, `OutboxEventRepository`) для исходящих доменных событий: запись в таблицу outbox происходит в той же транзакции, что и сохранение бизнес-сущности, а отдельный `OutboxProcessor` каждые 3 секунды вычитывает `PENDING`-события и публикует их в Kafka — что исключает рассинхрон между БД и шиной сообщений при падении процесса между двумя операциями.
-
-## API
-
-### Trainings (`/trainings`)
-
-| Method | Endpoint | Описание |
-|---|---|---|
-| `POST` | `/trainings` | Создать тренировку (асинхронно, публикует `TrainingCreatedEvent`) |
-| `GET` | `/trainings/{id}` | Получить тренировку по id (ответ кэшируется в Redis) |
-| `GET` | `/trainings` | Список тренировок с фильтрами `userId`, `status`, `from`, `to` + пагинация |
-| `PUT` | `/trainings/{id}` | Полная замена тренировки |
-| `DELETE` | `/trainings/{id}` | Удалить тренировку |
-| `PATCH` | `/trainings/sets/{setId}` | Частично обновить подход (вес/повторы/порядок) |
-| `DELETE` | `/trainings/exercises/{exerciseId}` | Удалить подход из тренировки |
-| `POST` | `/trainings/bulk-load?count=&batchSize=` | Запустить пакетную генерацию тренировок (для сидирования/нагрузочных тестов) |
-
-### Exercises (`/exercises`)
-
-| Method | Endpoint | Описание |
-|---|---|---|
-| `POST` | `/exercises` | Добавить упражнение в каталог |
-| `GET` | `/exercises/{id}` | Получить упражнение по id |
-| `GET` | `/exercises` | Список упражнений (фильтр по группе мышц, пагинация) |
-| `PUT` | `/exercises/{id}` | Обновить упражнение |
-| `DELETE` | `/exercises/{id}` | Удалить упражнение |
-
-### Users (`/users`)
-
-| Method | Endpoint | Описание |
-|---|---|---|
-| `POST` | `/users` | Создать пользователя |
-| `GET` | `/users/{id}` | Получить пользователя |
-| `GET` | `/users` | Список пользователей с пагинацией |
-| `PUT` | `/users/{id}` | Обновить пользователя |
-| `DELETE` | `/users/{id}` | Мягкое удаление |
-| `DELETE` | `/users/{id}/hard` | Полное (hard) удаление |
-| `GET` | `/users/{id}/trainings` | Тренировки пользователя |
-| `GET` | `/users/{id}/stats` | Агрегированная статистика по тренировкам |
-
-### Технические эндпоинты
-
-| Endpoint | Описание |
+| Область | Возможности |
 |---|---|
-| `/swagger-ui/index.html` | Интерактивная документация API (OpenAPI 3) |
-| `/v3/api-docs` | OpenAPI-спецификация в JSON |
-| `/actuator/health` | Health-check |
-| `/actuator/prometheus` | Метрики для Prometheus |
+| Тренировки | Создание, чтение, обновление и удаление; фильтрация и пагинация |
+| Упражнения | Каталог упражнений и групп мышц |
+| Прогресс | История тренировок и агрегированная статистика пользователя |
+| Кабинет | Создание персонального Training Cabinet как шага распределённого процесса |
+| События | Публикация доменных событий через Transactional Outbox |
+| Auth lifecycle | Сценарии выхода, ротации refresh-токенов и отзыва токенов в текущей рабочей ветке |
 
-## Технологический стек
+## 🧭 Архитектура и потоки данных
 
-| Категория | Технологии |
+~~~mermaid
+flowchart LR
+    Client[Client] --> Gateway[API Gateway]
+    Gateway --> Training[Training Service]
+    Training --> PG[(PostgreSQL)]
+    Training --> Redis[(Redis cache)]
+    Training --> Outbox[(Outbox table)]
+    Outbox --> Kafka[(Apache Kafka)]
+    Kafka <--> Saga[Saga Orchestrator]
+    Training -. service discovery .-> Eureka[Eureka Server]
+~~~
+
+PostgreSQL — основное хранилище, Redis используется для кэширования отдельных чтений, Kafka — для событийной интеграции, Eureka — для регистрации сервиса в платформе.
+
+## ⚙️ Ключевые инженерные решения
+
+- **Transactional Outbox.** Бизнес-изменение и исходящее событие сохраняются в одной транзакции БД. Отдельный процесс публикует ожидающие события в Kafka.
+- **Saga participation.** Сервис обрабатывает команды создания и компенсации персонального кабинета.
+- **Идемпотентность.** Повторная доставка команды не должна создавать повторный кабинет для той же операции.
+- **Кэширование.** Redis снижает количество повторных чтений из реляционного хранилища.
+- **Auth lifecycle.** Ветка развивает сценарии выхода и ротации refresh-токенов. Детали контрактов следует сверять с реализацией и API-документацией.
+
+## 🔌 API
+
+Основные группы REST-ресурсов:
+
+| Ресурс | Назначение |
 |---|---|
-| Язык / Framework | Java 17, Spring Boot 3.5.0 |
-| Web / API | Spring Web, Spring Validation, Springdoc OpenAPI / Swagger UI |
-| Данные | Spring Data JPA, PostgreSQL, Flyway (миграции) |
-| Кэш | Redis (`@Cacheable` / `@CacheEvict` на чтении тренировки) |
-| Messaging | Spring Kafka (доменные события + Saga-команды), Outbox Pattern |
-| Service Discovery | Netflix Eureka Client |
-| Observability | Spring Boot Actuator, Micrometer + Prometheus |
-| Тестирование | JUnit 5, MockMvc, k6 (нагрузочное тестирование) |
-| Контейнеризация | Docker, Kubernetes-манифесты (`namespace`, `postgres`, `redis`, `kafka`, `app`, `monitoring`) |
+| **/trainings** | Тренировки, фильтры, пагинация и работа с подходами |
+| **/exercises** | Каталог упражнений |
+| **/users** | Пользовательские данные, история и статистика |
+| **/swagger-ui/index.html** | Интерактивная OpenAPI-документация, если включена конфигурацией |
+| **/actuator/health** | Health endpoint |
+| **/actuator/prometheus** | Метрики Prometheus, если endpoint разрешён конфигурацией |
 
-## Нагрузочное тестирование
+Полные контракты и примеры запросов вынесены в **[API-DOCUMENTATION.md](API-DOCUMENTATION.md)**. Доступность служебных и bulk-endpoints зависит от активной конфигурации.
 
-В `k8s/k6/script.js` описан полноценный профиль нагрузки (ramp-up → steady → spike → ramp-down: 10 → 30 → 50 → 80 → 50 → 0 VUs) с заданными SLA-порогами:
+## 🚀 Локальная разработка
 
-- 95% запросов быстрее **1.5 секунды** (`p(95) < 1500ms`);
-- доля ошибок **< 5%**;
-- успешность проверок (`checks`) **> 99%**.
+**Требования:** JDK 17, Docker для инфраструктурных зависимостей, Maven Wrapper из репозитория.
 
-Тест разворачивается прямо в Kubernetes как `Job` (`k8s/k6/job.yaml`), а результаты визуализируются в Grafana-дашборде (`k8s/monitoring/grafana/configmap-dashboard-k6.yaml`) рядом с метриками самого сервиса — то есть нагрузочное тестирование интегрировано в инфраструктуру, а не запускается «руками с ноутбука».
+~~~bash
+git clone https://github.com/Maru3022/Training-Servive.git
+cd Training-Servive
 
-## Локальный запуск
+# Сборка и весь доступный набор Maven-проверок
+./mvnw clean verify
 
-### Предварительно нужны
-- Java 17, Maven 3.9+ (или `./mvnw`)
-- PostgreSQL, Redis, Kafka (локально или через Docker)
-- Eureka Server, если нужна регистрация в Service Discovery
+# Локальный запуск
+./mvnw spring-boot:run
+~~~
 
-### Запуск
+Для полноценного запуска требуются PostgreSQL, Kafka и Redis в соответствии с активным Spring-профилем. Для интеграции с платформой также потребуется Eureka Server. Адреса и параметры подключения задаются конфигурацией Spring и переменными окружения.
 
-```bash
-# поднять зависимости (пример — под свой docker-compose)
-docker run -d -p 5432:5432 -e POSTGRES_DB=training_db -e POSTGRES_USER=myuser -e POSTGRES_PASSWORD=secret postgres:16
-docker run -d -p 6379:6379 redis:7
+<details>
+<summary><strong>Проверки и эксплуатационные документы</strong></summary>
 
-# собрать и запустить сервис
-./mvnw clean package -DskipTests
-java -jar target/Training_Service-0.0.1-SNAPSHOT.jar
-```
+- **API-DOCUMENTATION.md** — HTTP-контракты и примеры.
+- **K8S-GUIDE.md** — развёртывание и эксплуатационные сценарии Kubernetes.
+- **GitHub Actions** — CI/CD и Security workflows доступны по бейджам в шапке.
 
-По умолчанию сервис поднимается на порту **8085**.
+</details>
 
-| Что | Где |
+## 🔐 Конфигурация и безопасность
+
+- Не храните JWT-секреты, пароли БД и API-ключи в Git.
+- Для локального запуска задавайте собственные случайные значения секретов.
+- Не публикуйте внутренние порты БД, Redis и Kafka наружу без необходимости.
+- Проверяйте фактические параметры в конфигурации активного профиля: local, CI и Kubernetes могут отличаться.
+
+## 🧩 Экосистема FitFlow
+
+| Компонент | Роль |
 |---|---|
-| Главная страница | `http://localhost:8085/` |
-| Swagger UI | `http://localhost:8085/swagger-ui/index.html` |
-| Health | `http://localhost:8085/actuator/health` |
-| Prometheus | `http://localhost:8085/actuator/prometheus` |
+| [API Gateway](https://github.com/Maru3022/API_Gateway) | Внешняя точка входа и маршрутизация |
+| [Eureka Server](https://github.com/Maru3022/Eureka-server) | Service discovery |
+| [Saga Orchestrator](https://github.com/Maru3022/Saga-Orchestrator) | Координация и компенсация шагов |
+| [Trains Service](https://github.com/Maru3022/Trains-Service) | Тренировочные расчёты и прогресс |
+| [Nutrition Service](https://github.com/Maru3022/Training-Nutrition) | Питание и КБЖУ |
+| [Notification Service](https://github.com/Maru3022/Training_Notification) | Асинхронные уведомления |
+| [Recommendation Service](https://github.com/Maru3022/Recommendation-Service) | Лента и поиск |
 
-### Развёртывание в Kubernetes
+---
 
-Полный сценарий — Postgres, Redis, Kafka, само приложение, Prometheus и Grafana с готовыми дашбордами — описан в [`K8S-GUIDE.md`](K8S-GUIDE.md), включая запуск k6 как `Job` внутри кластера.
-
-```bash
-kubectl apply -f k8s/namespace.yaml
-kubectl apply -f k8s/postgres/
-kubectl apply -f k8s/redis/
-kubectl apply -f k8s/kafka/
-kubectl apply -f k8s/app/
-kubectl apply -f k8s/monitoring/
-```
-
-## Связанные репозитории
-
-Часть микросервисной платформы [FitFlow](https://github.com/Maru3022/project-hub):
-
-- [API Gateway](https://github.com/Maru3022/API_Gateway)
-- [Eureka Server](https://github.com/Maru3022/Eureka-server)
-- [Saga Orchestrator](https://github.com/Maru3022/Saga-Orchestrator)
-- [Trains Service](https://github.com/Maru3022/Trains-Service)
-- [Nutrition Service](https://github.com/Maru3022/Training-Nutrition)
-- [Notification Service](https://github.com/Maru3022/Training_Notification)
-- [Recommendation Service](https://github.com/Maru3022/Recommendation-Service)
+<sub>FitFlow · Training Service · Возможности и готовность отдельных сценариев зависят от активной ветки и подтверждаются CI/runtime-проверками.</sub>
