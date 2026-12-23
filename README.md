@@ -85,7 +85,10 @@ flowchart LR
 | GET | `/api/v1/users/{id}/trainings` | История тренировок пользователя |
 | GET | `/api/v1/users/{id}/stats` | Агрегированная статистика пользователя |
 | GET | `/api/v1/exercises` | Каталог упражнений |
-| GET / POST | `/api/v1/exercises/{id}` / `/api/v1/exercises` | Получить, создать или обновить упражнение (см. Swagger для полного контракта) |
+| GET | `/api/v1/exercises/{id}` | Получить упражнение по ID |
+| POST | `/api/v1/exercises` | Добавить упражнение в каталог |
+| PUT | `/api/v1/exercises/{id}` | Обновить упражнение |
+| DELETE | `/api/v1/exercises/{id}` | Удалить упражнение |
 
 Для user-scoped операций контроллеры ожидают `X-User-Id`; операции с проверкой роли также используют `X-User-Role`. В интеграционном потоке FitFlow эти заголовки формирует доверенный API Gateway после проверки JWT.
 
