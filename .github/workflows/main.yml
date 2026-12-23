@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, feat/training-boot4-eureka-discovery, security/full-k8s-and-gateway-hardening]
   push:
-    branches: [main]
+    branches: [main, feat/auth-logout-refresh-rotation]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
