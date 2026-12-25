@@ -1,7 +1,7 @@
 name: CI/CD
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/training-boot4-eureka-discovery, security/full-k8s-and-gateway-hardening]
   push:
     branches: [main]
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: myuser
-          POSTGRES_PASSWORD: secret
+          POSTGRES_PASSWORD: ${{ format('fitflow-ci-postgres-{0}-{1}', github.run_id, github.run_attempt) }}
           POSTGRES_DB: mydatabase
         ports:
           - 44322:5432
@@ -62,13 +62,21 @@ jobs:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: localhost:9092
       SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:44322/mydatabase
       SPRING_DATASOURCE_USERNAME: myuser
-      SPRING_DATASOURCE_PASSWORD: secret
+      SPRING_DATASOURCE_PASSWORD: ${{ format('fitflow-ci-postgres-{0}-{1}', github.run_id, github.run_attempt) }}
       SPRING_DATA_REDIS_HOST: localhost
       SPRING_DATA_REDIS_PORT: 6379
-      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: prometheus,health,info
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
+      INTERNAL_GATEWAY_SECRET: ${{ format('fitflow-ci-gateway-{0}-{1}', github.run_id, github.run_attempt) }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - name: Generate masked ephemeral JWT secret for application startup validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          value="$(openssl rand -hex 32)"
+          echo "::add-mask::$value"
+          printf 'JWT_SECRET=%s\n' "$value" >> "$GITHUB_ENV"
       - name: Set up Java
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.7.1
         with:
@@ -77,6 +85,45 @@ jobs:
           cache: maven
       - name: Verify application
         run: mvn -B -ntp clean verify
+      - name: Validate Flyway migrations and Hibernate schema against PostgreSQL
+        shell: bash
+        env:
+          SPRING_FLYWAY_ENABLED: "true"
+          SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+          EUREKA_CLIENT_ENABLED: "false"
+          SPRING_DOCKER_COMPOSE_ENABLED: "false"
+        run: |
+          set -Eeuo pipefail
+          log_file="$RUNNER_TEMP/training-service-startup.log"
+          java -jar target/Training_Service-0.0.1-SNAPSHOT.jar >"$log_file" 2>&1 &
+          app_pid=$!
+          cleanup() {
+            if kill -0 "$app_pid" 2>/dev/null; then
+              kill "$app_pid"
+              set +e
+              wait "$app_pid"
+              set -e
+            fi
+          }
+          trap cleanup EXIT
+          ready=false
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8085/actuator/health/readiness >/dev/null; then
+              ready=true
+              break
+            fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              cat "$log_file"
+              echo "Training-Service exited before schema validation completed." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then
+            cat "$log_file"
+            echo "Training-Service did not become ready with Flyway and Hibernate validation enabled." >&2
+            exit 1
+          fi
       - name: Install kubeconform
         shell: bash
         run: |
@@ -89,7 +136,7 @@ jobs:
       - name: Validate Kubernetes manifests
         shell: bash
         run: |
-          ./kubeconform -strict -summary -ignore-missing-schemas k8s/namespace.yaml k8s/deployment.yaml
+          ./kubeconform -strict -summary -ignore-missing-schemas k8s/namespace.yaml k8s/deployment.yaml k8s/app/deployment.yaml k8s/app/service.yaml k8s/postgres/deployment.yaml k8s/postgres/pv.yaml k8s/postgres/pvc.yaml
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
