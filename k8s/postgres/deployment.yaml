@@ -24,9 +24,15 @@ spec:
             - name: POSTGRES_DB
               value: "mydatabase"
             - name: POSTGRES_USER
-              value: "myuser"
+              valueFrom:
+                secretKeyRef:
+                  name: training-postgres-credentials
+                  key: username
             - name: POSTGRES_PASSWORD
-              value: "secret"
+              valueFrom:
+                secretKeyRef:
+                  name: training-postgres-credentials
+                  key: password
           resources:
             requests:
               memory: "256Mi"
