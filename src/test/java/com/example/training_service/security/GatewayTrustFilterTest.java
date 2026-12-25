@@ -16,4 +16,16 @@ class GatewayTrustFilterTest {
         new GatewayTrustFilter("gateway-secret").doFilter(request, response, new MockFilterChain());
         assertEquals(403, response.getStatus());
     }
+
+    @Test
+    void rejectsForgedIdentityWithIncorrectInternalGatewaySecret() throws Exception {
+        var request = new MockHttpServletRequest();
+        request.addHeader("X-User-Role", "ADMIN");
+        request.addHeader(GatewayTrustFilter.SECRET_HEADER, "incorrect-gateway-secret");
+        var response = new MockHttpServletResponse();
+
+        new GatewayTrustFilter("gateway-secret").doFilter(request, response, new MockFilterChain());
+
+        assertEquals(403, response.getStatus());
+    }
 }
