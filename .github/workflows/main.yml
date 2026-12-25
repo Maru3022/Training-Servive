@@ -63,6 +63,7 @@ jobs:
       SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:44322/mydatabase
       SPRING_DATASOURCE_USERNAME: myuser
       SPRING_DATASOURCE_PASSWORD: secret
+      INTERNAL_GATEWAY_SECRET: ci-test-gateway-secret
       SPRING_DATA_REDIS_HOST: localhost
       SPRING_DATA_REDIS_PORT: 6379
     steps:
