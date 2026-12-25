@@ -37,4 +37,14 @@ class JwtTokenServiceTest {
         assertThrows(AuthenticationException.class,
                 () -> tokens.parseRefreshToken(tokens.createAccessToken(user)));
     }
+    @Test
+    void rejectsEncryptedJwtInsteadOfParsingJwePayload() {
+        String jweHeader = java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("{\"alg\":\"RSA-OAEP\",\"enc\":\"A256GCM\",\"zip\":\"DEF\"}"
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String compactJwe = jweHeader + "..AA.AA.AA";
+
+        assertThrows(AuthenticationException.class, () -> tokens.parseRefreshToken(compactJwe));
+    }
+
 }
