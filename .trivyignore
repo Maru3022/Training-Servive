@@ -1,0 +1,6 @@
+# CVE-2026-142242 affects JJWT JWE decompression. This service issues HMAC-signed JWS
+# tokens only and parses refresh tokens exclusively with parseSignedClaims().
+# The parser clears its compression registry (.zip().clear().and()), and the
+# regression test verifies that compact JWE input is rejected as a refresh token.
+# No fixed upstream version is currently published; re-evaluate when JJWT ships a fix.
+CVE-2026-142242
