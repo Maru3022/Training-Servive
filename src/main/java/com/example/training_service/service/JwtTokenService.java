@@ -46,7 +46,8 @@ public class JwtTokenService {
 
     public UUID parseRefreshToken(String token) {
         try {
-            Claims claims = Jwts.parser().verifyWith(signingKey).requireIssuer(issuer).build()
+            Claims claims = Jwts.parser().zip().clear().and()
+                    .verifyWith(signingKey).requireIssuer(issuer).build()
                     .parseSignedClaims(token).getPayload();
             if (!"refresh".equals(claims.get("type", String.class))) {
                 throw new AuthenticationException("Invalid refresh token");
