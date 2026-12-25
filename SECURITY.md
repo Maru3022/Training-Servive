@@ -11,3 +11,9 @@ The value was an explicit test placeholder for `INTERNAL_GATEWAY_SECRET` in an o
 `.gitleaksignore` contains this single exact historical fingerprint. Full-history and current-tree scanning remain enabled. No Gitleaks rule is disabled, and any different finding remains blocking.
 
 The historical placeholder remains in published Git history; this exception does not remove it. Removing it requires a coordinated history rewrite across affected refs, clones, forks, and retained artifacts, followed by a fresh full-history scan.
+
+## Temporary JJWT decompression advisory
+
+Trivy identified CVE-2026-142242 in `io.jsonwebtoken:jjwt-impl`. No fixed upstream release is currently listed; versions through 0.13.0 are affected. The application does not issue or consume compressed JWEs: it creates signed JWS access/refresh tokens and parses refresh tokens only with `parseSignedClaims`. JJWT was upgraded to 0.12.7 and the parser explicitly clears its `zip` algorithms, so compressed JWT payloads are rejected before decompression.
+
+The Trivy exception is restricted to this JJWT package and `pom.xml`, and expires on 2027-01-31. It is a temporary compensating control, not a claim that the upstream library is patched. Remove the exception and upgrade when a fixed JJWT release is available. All other HIGH/CRITICAL findings remain blocking.
