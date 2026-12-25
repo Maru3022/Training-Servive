@@ -6,7 +6,9 @@ import com.example.training_service.repository.ExerciseSetRepository;
 import com.example.training_service.repository.TrainingCabinetRepository;
 import com.example.training_service.repository.TrainingRepository;
 import com.example.training_service.repository.UserRepository;
+import io.micrometer.tracing.Tracer;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -14,6 +16,8 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.ActiveProfiles;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @SpringBootTest(properties = {
         "spring.autoconfigure.exclude=" +
@@ -27,10 +31,14 @@ import org.springframework.test.context.ActiveProfiles;
                 "org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
         "spring.kafka.bootstrap-servers=",
+        "management.tracing.sampling.probability=0",
         "auth.jwt.secret=test-only-jwt-secret-with-at-least-32-bytes"
 })
 @ActiveProfiles("test")
 class TrainingServiceApplicationTests {
+
+    @Autowired
+    private Tracer tracer;
 
     @MockBean
     private TrainingRepository trainingRepository;
@@ -67,5 +75,6 @@ class TrainingServiceApplicationTests {
 
     @Test
     void contextLoads() {
+        assertNotNull(tracer);
     }
 }
