@@ -21,19 +21,25 @@ public class JwtTokenService {
     private final long accessExpirationMs;
     private final long refreshExpirationMs;
     private final String issuer;
+    private final String audience;
 
     public JwtTokenService(
             @Value("${auth.jwt.secret}") String secret,
             @Value("${auth.jwt.access-expiration-ms}") long accessExpirationMs,
             @Value("${auth.jwt.refresh-expiration-ms}") long refreshExpirationMs,
-            @Value("${auth.jwt.issuer}") String issuer) {
+            @Value("${auth.jwt.issuer}") String issuer,
+            @Value("${auth.jwt.audience:fitflow-api}") String audience) {
         if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("JWT_SECRET must contain at least 32 bytes");
         }
         this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.accessExpirationMs = accessExpirationMs;
         this.refreshExpirationMs = refreshExpirationMs;
+        if (issuer == null || issuer.isBlank() || audience == null || audience.isBlank()) {
+            throw new IllegalStateException("JWT issuer and audience must be configured");
+        }
         this.issuer = issuer;
+        this.audience = audience;
     }
 
     public String createAccessToken(User user) {
@@ -46,7 +52,7 @@ public class JwtTokenService {
 
     public UUID parseRefreshToken(String token) {
         try {
-            Claims claims = Jwts.parser().verifyWith(signingKey).requireIssuer(issuer).build()
+            Claims claims = Jwts.parser().verifyWith(signingKey).requireIssuer(issuer).requireAudience(audience).build()
                     .parseSignedClaims(token).getPayload();
             if (!"refresh".equals(claims.get("type", String.class))) {
                 throw new AuthenticationException("Invalid refresh token");
@@ -66,6 +72,8 @@ public class JwtTokenService {
         return Jwts.builder()
                 .issuer(issuer)
                 .subject(user.getId().toString())
+                .audience().add(audience).and()
+                .notBefore(Date.from(now.minusSeconds(1)))
                 .claim("username", user.getUsername())
                 .claim("role", user.getRole().name())
                 .claim("type", type)

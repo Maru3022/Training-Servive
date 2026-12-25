@@ -47,6 +47,15 @@ scripts/
 - Docker Desktop (Windows)
 - Java 17 + Maven (для сборки JAR)
 
+## Eureka prerequisite
+
+The Training Service registers with Eureka. Before deploying this stack, make the
+Eureka Server Service available as `eureka-server` in the `eureka` namespace
+(cluster DNS: `eureka-server.eureka.svc.cluster.local:8761`). The Gateway and
+Trains-Service Kubernetes configurations use the same registry address. If Eureka
+is unavailable during startup, clients retry registration, but the service will
+not be discoverable until registration succeeds.
+
 ---
 
 ## Шаг 1 — Запустить minikube

@@ -3,6 +3,7 @@ package com.example.training_service.controller;
 import com.example.training_service.dto.ExerciseDTO;
 import com.example.training_service.exception.ErrorResponse;
 import com.example.training_service.model.MuscleGroup;
+import com.example.training_service.security.RequestIdentity;
 import com.example.training_service.service.ExerciseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -32,15 +33,19 @@ public class ExerciseController {
         this.exerciseService = exerciseService;
     }
 
-    @Operation(summary = "Create exercise", description = "Adds a new exercise to the catalogue")
+    @Operation(summary = "Create exercise", description = "Administrators can add an exercise to the catalogue")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Exercise created",
                     content = @Content(schema = @Schema(implementation = ExerciseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Administrator role required"),
             @ApiResponse(responseCode = "400", description = "Validation failed",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping
-    public ResponseEntity<ExerciseDTO> createExercise(@Valid @RequestBody ExerciseDTO dto) {
+    public ResponseEntity<ExerciseDTO> createExercise(
+            @RequestHeader(value = "X-User-Role", required = false) String role,
+            @Valid @RequestBody ExerciseDTO dto) {
+        RequestIdentity.requireAdmin(role);
         return ResponseEntity.status(HttpStatus.CREATED).body(exerciseService.create(dto));
     }
 
@@ -71,10 +76,11 @@ public class ExerciseController {
         return ResponseEntity.ok(exerciseService.getAll(pageable));
     }
 
-    @Operation(summary = "Update exercise", description = "Fully replaces an exercise's data")
+    @Operation(summary = "Update exercise", description = "Administrators can replace an exercise's data")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Exercise updated",
                     content = @Content(schema = @Schema(implementation = ExerciseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Administrator role required"),
             @ApiResponse(responseCode = "400", description = "Validation failed",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "404", description = "Exercise not found",
@@ -82,20 +88,25 @@ public class ExerciseController {
     })
     @PutMapping("/{id}")
     public ResponseEntity<ExerciseDTO> updateExercise(
+            @RequestHeader(value = "X-User-Role", required = false) String role,
             @Parameter(description = "Exercise UUID", required = true) @PathVariable UUID id,
             @Valid @RequestBody ExerciseDTO dto) {
+        RequestIdentity.requireAdmin(role);
         return ResponseEntity.ok(exerciseService.update(id, dto));
     }
 
-    @Operation(summary = "Delete exercise", description = "Permanently removes an exercise from the catalogue")
+    @Operation(summary = "Delete exercise", description = "Administrators can permanently remove an exercise from the catalogue")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Exercise deleted"),
+            @ApiResponse(responseCode = "403", description = "Administrator role required"),
             @ApiResponse(responseCode = "404", description = "Exercise not found",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteExercise(
+            @RequestHeader(value = "X-User-Role", required = false) String role,
             @Parameter(description = "Exercise UUID", required = true) @PathVariable UUID id) {
+        RequestIdentity.requireAdmin(role);
         exerciseService.delete(id);
         return ResponseEntity.noContent().build();
     }
