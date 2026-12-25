@@ -1,0 +1,8 @@
+vulnerabilities:
+  - id: CVE-2026-142242
+    purls:
+      - pkg:maven/io.jsonwebtoken/jjwt-impl@0.12.7
+    paths:
+      - pom.xml
+    expired_at: 2027-01-31
+    statement: "Temporary compensating control: JwtTokenService clears JJWT zip algorithms and accepts signed claims only. Reassess when upstream publishes a fixed version."
