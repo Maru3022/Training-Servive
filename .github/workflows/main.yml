@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, feat/training-boot4-eureka-discovery, security/full-k8s-and-gateway-hardening]
   push:
-    branches: [main]
+    branches: [main, fix/saga-outbox-inbox-reliability]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -150,7 +150,7 @@ jobs:
           retention-days: 7
   publish:
     name: Publish image
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/saga-outbox-inbox-reliability')
     needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 20

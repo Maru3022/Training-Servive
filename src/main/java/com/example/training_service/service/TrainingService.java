@@ -12,8 +12,6 @@ import com.example.training_service.model.TrainingStatus;
 import com.example.training_service.repository.ExerciseSetRepository;
 import com.example.training_service.repository.TrainingRepository;
 import com.example.training_service.specification.TrainingSpecification;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -30,8 +28,6 @@ import java.util.stream.Collectors;
 
 @Service
 public class TrainingService {
-
-    private static final Logger log = LoggerFactory.getLogger(TrainingService.class);
 
     private final TrainingRepository trainingRepository;
     private final ExerciseSetRepository exerciseSetRepository;
@@ -71,17 +67,12 @@ public class TrainingService {
 
         Training saved = trainingRepository.save(training);
 
-        try {
-            eventProducer.ifPresent(p -> p.sendTrainingCreated(TrainingCreatedEvent.builder()
-                    .trainingId(saved.getId())
-                    .userId(saved.getUser_id())
-                    .trainingDate(saved.getTraining_date())
-                    .trainingName(saved.getTraining_name())
-                    .build()));
-        } catch (Exception ex) {
-            log.error("Failed to publish TrainingCreatedEvent for trainingId={}: {}",
-                    saved.getId(), ex.getMessage(), ex);
-        }
+        eventProducer.ifPresent(p -> p.sendTrainingCreated(TrainingCreatedEvent.builder()
+                .trainingId(saved.getId())
+                .userId(saved.getUser_id())
+                .trainingDate(saved.getTraining_date())
+                .trainingName(saved.getTraining_name())
+                .build()));
 
         return saved.getId();
     }
@@ -120,17 +111,12 @@ public class TrainingService {
         Training saved = trainingRepository.save(training);
 
         if (oldStatus != dto.getTraining_status()) {
-            try {
-                eventProducer.ifPresent(p -> p.sendTrainingStatusChanged(TrainingStatusChangedEvent.builder()
-                        .trainingId(saved.getId())
-                        .oldStatus(oldStatus)
-                        .newStatus(saved.getTraining_status())
-                        .changedAt(LocalDateTime.now())
-                        .build()));
-            } catch (Exception ex) {
-                log.error("Failed to publish TrainingStatusChangedEvent for trainingId={}: {}",
-                        saved.getId(), ex.getMessage(), ex);
-            }
+            eventProducer.ifPresent(p -> p.sendTrainingStatusChanged(TrainingStatusChangedEvent.builder()
+                    .trainingId(saved.getId())
+                    .oldStatus(oldStatus)
+                    .newStatus(saved.getTraining_status())
+                    .changedAt(LocalDateTime.now())
+                    .build()));
         }
 
         return toDTO(saved);
