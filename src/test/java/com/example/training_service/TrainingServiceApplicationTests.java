@@ -10,9 +10,9 @@ import com.example.training_service.service.RefreshTokenService;
 import io.micrometer.tracing.Tracer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
+import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -41,40 +41,40 @@ class TrainingServiceApplicationTests {
     @Autowired
     private Tracer tracer;
 
-    @MockBean
+    @MockitoBean
     private TrainingRepository trainingRepository;
 
-    @MockBean
+    @MockitoBean
     private ExerciseSetRepository exerciseSetRepository;
 
-    @MockBean
+    @MockitoBean
     private UserRepository userRepository;
 
-    @MockBean
+    @MockitoBean
     private RefreshTokenService refreshTokenService;
 
-    @MockBean
+    @MockitoBean
     private ExerciseRepository exerciseRepository;
 
-    @MockBean
+    @MockitoBean
     private OutboxEventRepository outboxEventRepository;
 
-    @MockBean
+    @MockitoBean
     private TrainingCabinetRepository trainingCabinetRepository;
 
-    @MockBean
+    @MockitoBean
     private RedisConnectionFactory redisConnectionFactory;
 
-    @MockBean
+    @MockitoBean
     private KafkaTemplate<String, Object> kafkaTemplate;
 
-    @MockBean
+    @MockitoBean
     private KafkaTemplate<String, String> outboxKafkaTemplate;
 
-    @MockBean
+    @MockitoBean
     private KafkaProperties kafkaProperties;
 
-    @MockBean(name = "sagaKafkaListenerContainerFactory")
+    @MockitoBean(name = "sagaKafkaListenerContainerFactory")
     private ConcurrentKafkaListenerContainerFactory<String, String> sagaKafkaListenerContainerFactory;
 
     @Test
