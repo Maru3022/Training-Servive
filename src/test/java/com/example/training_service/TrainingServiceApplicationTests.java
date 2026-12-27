@@ -32,6 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
         "spring.kafka.bootstrap-servers=127.0.0.1:9092",
         "spring.kafka.listener.auto-startup=false",
         "management.tracing.sampling.probability=0",
+        "eureka.client.enabled=false",
+        "eureka.client.register-with-eureka=false",
+        "eureka.client.fetch-registry=false",
         "management.health.redis.enabled=false",
         "auth.jwt.secret=test-only-jwt-secret-with-at-least-32-bytes"
 })
