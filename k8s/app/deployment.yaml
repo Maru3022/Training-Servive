@@ -61,6 +61,10 @@ spec:
               value: "6379"
             - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
               value: "kafka:9092"
+            - name: JWT_ACCESS_AUDIENCE
+              value: "fitflow-api"
+            - name: JWT_REFRESH_AUDIENCE
+              value: "fitflow-auth"
             - name: SPRING_JPA_HIBERNATE_DDL_AUTO
               value: "update"
             - name: JAVA_TOOL_OPTIONS

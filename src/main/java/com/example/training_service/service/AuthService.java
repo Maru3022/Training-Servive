@@ -10,30 +10,31 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
-
 @Service
 public class AuthService {
     private final UserRepository userRepository;
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenService jwtTokenService;
+    private final RefreshTokenService refreshTokenService;
 
     public AuthService(UserRepository userRepository, UserService userService,
-                       PasswordEncoder passwordEncoder, JwtTokenService jwtTokenService) {
+                       PasswordEncoder passwordEncoder, JwtTokenService jwtTokenService,
+                       RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenService = jwtTokenService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         User user = userService.registerUser(request, passwordEncoder.encode(request.password()));
-        return responseFor(user);
+        return issueSessionResponse(user);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse login(LoginRequest request) {
         User user = userRepository.findByUsernameIgnoreCaseOrEmailIgnoreCase(request.login(), request.login())
                 .orElseThrow(() -> new AuthenticationException("Invalid login or password"));
@@ -41,24 +42,53 @@ public class AuthService {
                 || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new AuthenticationException("Invalid login or password");
         }
-        return responseFor(user);
+        return issueSessionResponse(user);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(noRollbackFor = AuthenticationException.class)
     public AuthResponse refresh(String refreshToken) {
-        UUID userId = jwtTokenService.parseRefreshToken(refreshToken);
-        User user = userRepository.findById(userId)
+        JwtTokenService.ParsedRefreshToken parsed = jwtTokenService.parseRefreshTokenDetails(refreshToken);
+        User user = userRepository.findById(parsed.userId())
                 .filter(User::isActive)
-                .orElseThrow(() -> new AuthenticationException("User is inactive or no longer exists"));
-        return responseFor(user);
+                .orElse(null);
+        if (user == null) {
+            refreshTokenService.revokeAllForUser(parsed.userId());
+            throw new AuthenticationException("User is inactive or no longer exists");
+        }
+
+        JwtTokenService.IssuedRefreshToken next = jwtTokenService.issueRefreshToken(user);
+        refreshTokenService.rotate(
+                user.getId(),
+                parsed.jti(),
+                refreshToken,
+                next.jti(),
+                next.token(),
+                next.expiresAt());
+        return responseFor(user, next.token());
     }
 
-    private AuthResponse responseFor(User user) {
+    @Transactional
+    public void logout(String refreshToken, boolean allSessions) {
+        JwtTokenService.ParsedRefreshToken parsed = jwtTokenService.parseRefreshTokenDetails(refreshToken);
+        refreshTokenService.revokeOnLogout(parsed.userId(), parsed.jti(), refreshToken, allSessions);
+    }
+
+    private AuthResponse issueSessionResponse(User user) {
+        JwtTokenService.IssuedRefreshToken refreshToken = jwtTokenService.issueRefreshToken(user);
+        refreshTokenService.storeIssuedToken(
+                user.getId(),
+                refreshToken.jti(),
+                refreshToken.token(),
+                refreshToken.expiresAt());
+        return responseFor(user, refreshToken.token());
+    }
+
+    private AuthResponse responseFor(User user, String refreshToken) {
         return new AuthResponse(
                 "Bearer",
                 jwtTokenService.createAccessToken(user),
                 jwtTokenService.getAccessExpirationSeconds(),
-                jwtTokenService.createRefreshToken(user),
+                refreshToken,
                 userService.toDTO(user));
     }
 }
