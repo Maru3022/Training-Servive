@@ -6,6 +6,7 @@ import com.example.training_service.repository.ExerciseSetRepository;
 import com.example.training_service.repository.TrainingCabinetRepository;
 import com.example.training_service.repository.TrainingRepository;
 import com.example.training_service.repository.UserRepository;
+import com.example.training_service.service.RefreshTokenService;
 import io.micrometer.tracing.Tracer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +49,9 @@ class TrainingServiceApplicationTests {
 
     @MockBean
     private UserRepository userRepository;
+
+    @MockBean
+    private RefreshTokenService refreshTokenService;
 
     @MockBean
     private ExerciseRepository exerciseRepository;
