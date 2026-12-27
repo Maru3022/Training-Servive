@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
                 "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
+                "org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration",
         "spring.kafka.bootstrap-servers=",
         "management.tracing.sampling.probability=0",
         "management.health.redis.enabled=false",
