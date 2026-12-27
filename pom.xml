@@ -21,6 +21,7 @@
         <kafka.version>4.2.2</kafka.version>
         <netty.version>4.2.22.Final</netty.version>
         <httpclient5.version>5.6.5</httpclient5.version>
+        <testcontainers.version>2.0.5</testcontainers.version>
         <jackson-2-bom.version>2.22.3</jackson-2-bom.version>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
@@ -58,7 +59,8 @@
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <version>${testcontainers.version}</version>
             <scope>runtime</scope>
         </dependency>
 
@@ -143,7 +145,8 @@
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>
-            <artifactId>junit-jupiter</artifactId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <version>${testcontainers.version}</version>
             <scope>test</scope>
         </dependency>
 
@@ -183,7 +186,6 @@
                 <artifactId>httpcore5-h2</artifactId>
                 <version>5.4.4</version>
             </dependency>
-        </dependencies>
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcprov-jdk18on</artifactId>
@@ -199,6 +201,7 @@
                 <artifactId>bcutil-jdk18on</artifactId>
                 <version>1.87</version>
             </dependency>
+        </dependencies>
     </dependencyManagement>
 
     <build>
