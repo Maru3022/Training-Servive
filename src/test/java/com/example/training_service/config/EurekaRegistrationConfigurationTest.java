@@ -10,6 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EurekaRegistrationConfigurationTest {
 
+    // Regression guard for service registration and Eureka health metadata.
+
     @Test
     void enablesEurekaRegistrationAndHealthReportingByDefault() throws IOException {
         Properties properties = new Properties();
