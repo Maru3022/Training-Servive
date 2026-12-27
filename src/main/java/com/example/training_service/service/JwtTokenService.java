@@ -2,23 +2,29 @@ package com.example.training_service.service;
 
 import com.example.training_service.exception.AuthenticationException;
 import com.example.training_service.model.User;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.text.ParseException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 @Service
 public class JwtTokenService {
-    private final SecretKey signingKey;
+    private static final JWSAlgorithm SIGNING_ALGORITHM = JWSAlgorithm.HS256;
+
+    private final byte[] signingSecret;
     private final long accessExpirationMs;
     private final long refreshExpirationMs;
     private final String issuer;
@@ -44,7 +50,7 @@ public class JwtTokenService {
                 || accessAudience.equals(refreshAudience)) {
             throw new IllegalStateException("JWT issuer and distinct audiences must be configured");
         }
-        this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.signingSecret = secret.getBytes(StandardCharsets.UTF_8);
         this.accessExpirationMs = accessExpirationMs;
         this.refreshExpirationMs = refreshExpirationMs;
         this.issuer = issuer;
@@ -73,31 +79,23 @@ public class JwtTokenService {
     }
 
     public ParsedRefreshToken parseRefreshTokenDetails(String token) {
+        JWTClaimsSet claims = parseAndValidateSignedToken(token);
+        if (!"refresh".equals(claims.getClaim("type"))
+                || claims.getAudience() == null
+                || !claims.getAudience().contains(refreshAudience)) {
+            throw new AuthenticationException("Invalid refresh token");
+        }
+
+        String jti = claims.getJWTID();
+        if (jti == null || jti.isBlank()) {
+            throw new AuthenticationException("Invalid refresh token");
+        }
+
         try {
-            Claims claims = Jwts.parser()
-                    .verifyWith(signingKey)
-                    .requireIssuer(issuer)
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
-
-            if (!"refresh".equals(claims.get("type", String.class))
-                    || claims.getAudience() == null
-                    || !claims.getAudience().contains(refreshAudience)
-                    || claims.getNotBefore() == null
-                    || claims.getExpiration() == null) {
-                throw new AuthenticationException("Invalid refresh token");
-            }
-
-            String jti = claims.getId();
-            if (jti == null || jti.isBlank()) {
-                throw new AuthenticationException("Invalid refresh token");
-            }
-
             UUID userId = UUID.fromString(claims.getSubject());
-            return new ParsedRefreshToken(userId, jti, claims.getExpiration().toInstant());
-        } catch (JwtException | IllegalArgumentException exception) {
-            throw new AuthenticationException("Invalid or expired refresh token");
+            return new ParsedRefreshToken(userId, jti, claims.getExpirationTime().toInstant());
+        } catch (IllegalArgumentException exception) {
+            throw new AuthenticationException("Invalid refresh token");
         }
     }
 
@@ -107,19 +105,54 @@ public class JwtTokenService {
 
     private String createToken(User user, String type, long lifetimeMs, String jti, Instant issuedAt) {
         String audience = "access".equals(type) ? accessAudience : refreshAudience;
-        return Jwts.builder()
-                .id(jti)
+        Date issuedAtDate = Date.from(issuedAt);
+        Date expirationDate = Date.from(issuedAt.plusMillis(lifetimeMs).truncatedTo(ChronoUnit.SECONDS));
+        JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                .jwtID(jti)
                 .issuer(issuer)
                 .subject(user.getId().toString())
-                .claim("aud", audience)
-                .notBefore(Date.from(issuedAt.minusSeconds(1)))
+                .audience(List.of(audience))
+                .notBeforeTime(Date.from(issuedAt.minusSeconds(1)))
                 .claim("username", user.getUsername())
                 .claim("role", user.getRole().name())
                 .claim("type", type)
-                .issuedAt(Date.from(issuedAt))
-                .expiration(Date.from(issuedAt.plusMillis(lifetimeMs).truncatedTo(ChronoUnit.SECONDS)))
-                .signWith(signingKey)
-                .compact();
+                .issueTime(issuedAtDate)
+                .expirationTime(expirationDate)
+                .build();
+
+        SignedJWT signed = new SignedJWT(new JWSHeader(SIGNING_ALGORITHM), claims);
+        try {
+            signed.sign(new MACSigner(signingSecret));
+            return signed.serialize();
+        } catch (JOSEException exception) {
+            throw new IllegalStateException("Unable to sign JWT", exception);
+        }
+    }
+
+    private JWTClaimsSet parseAndValidateSignedToken(String token) {
+        try {
+            SignedJWT signed = SignedJWT.parse(token);
+            if (!SIGNING_ALGORITHM.equals(signed.getHeader().getAlgorithm())) {
+                throw new AuthenticationException("Unsupported JWT signing algorithm");
+            }
+            if (!signed.verify(new MACVerifier(signingSecret))) {
+                throw new AuthenticationException("Invalid JWT signature");
+            }
+
+            JWTClaimsSet claims = signed.getJWTClaimsSet();
+            Date now = new Date();
+            Date notBefore = claims.getNotBeforeTime();
+            Date expiration = claims.getExpirationTime();
+            if (!issuer.equals(claims.getIssuer())
+                    || claims.getSubject() == null || claims.getSubject().isBlank()
+                    || notBefore == null || notBefore.after(now)
+                    || expiration == null || !expiration.after(now)) {
+                throw new AuthenticationException("Invalid or expired JWT");
+            }
+            return claims;
+        } catch (ParseException | JOSEException | IllegalArgumentException exception) {
+            throw new AuthenticationException("Invalid or expired JWT");
+        }
     }
 
     public record IssuedRefreshToken(String token, String jti, Instant expiresAt) {
