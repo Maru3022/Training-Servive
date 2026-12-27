@@ -36,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
         "eureka.client.register-with-eureka=false",
         "eureka.client.fetch-registry=false",
         "management.health.redis.enabled=false",
+        "spring.flyway.enabled=false",
         "auth.jwt.secret=test-only-jwt-secret-with-at-least-32-bytes"
 })
 @ActiveProfiles("test")
