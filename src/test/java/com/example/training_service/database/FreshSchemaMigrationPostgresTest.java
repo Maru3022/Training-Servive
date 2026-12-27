@@ -100,7 +100,7 @@ class FreshSchemaMigrationPostgresTest {
                     WHERE success = TRUE AND version IS NOT NULL
                     """)) {
                 assertTrue(result.next());
-                assertEquals(5, result.getInt(1), "V0, V1, V2, V3 and V5 must be applied");
+                assertEquals(6, result.getInt(1), "V0, V1, V2, V2.5, V3 and V5 must be applied");
             }
         }
     }
