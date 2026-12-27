@@ -28,10 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
                 "org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration," +
                 "org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration," +
-                "org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration," +
-                "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
-                "org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration",
-        "spring.kafka.bootstrap-servers=",
+                "org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration",
+        "spring.kafka.bootstrap-servers=127.0.0.1:9092",
+        "spring.kafka.listener.auto-startup=false",
         "management.tracing.sampling.probability=0",
         "management.health.redis.enabled=false",
         "auth.jwt.secret=test-only-jwt-secret-with-at-least-32-bytes"
