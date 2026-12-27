@@ -10,7 +10,6 @@ import com.example.training_service.service.RefreshTokenService;
 import io.micrometer.tracing.Tracer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -33,7 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
                 "org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
                 "org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration",
-        "spring.kafka.bootstrap-servers=",
+        "spring.kafka.bootstrap-servers=127.0.0.1:9092",
+        "spring.kafka.listener.auto-startup=false",
         "management.tracing.sampling.probability=0",
         "management.health.redis.enabled=false",
         "auth.jwt.secret=test-only-jwt-secret-with-at-least-32-bytes"
@@ -73,9 +73,6 @@ class TrainingServiceApplicationTests {
 
     @MockitoBean
     private KafkaTemplate<String, String> outboxKafkaTemplate;
-
-    @MockitoBean
-    private KafkaProperties kafkaProperties;
 
     @MockitoBean(name = "sagaKafkaListenerContainerFactory")
     private ConcurrentKafkaListenerContainerFactory<String, String> sagaKafkaListenerContainerFactory;
