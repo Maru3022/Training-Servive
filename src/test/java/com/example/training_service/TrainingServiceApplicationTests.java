@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
                 "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
         "spring.kafka.bootstrap-servers=",
         "management.tracing.sampling.probability=0",
+        "management.health.redis.enabled=false",
         "auth.jwt.secret=test-only-jwt-secret-with-at-least-32-bytes"
 })
 @ActiveProfiles("test")
