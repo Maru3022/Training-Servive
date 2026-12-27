@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -73,9 +72,6 @@ class TrainingServiceApplicationTests {
 
     @MockitoBean
     private KafkaTemplate<String, String> outboxKafkaTemplate;
-
-    @MockitoBean(name = "sagaKafkaListenerContainerFactory")
-    private ConcurrentKafkaListenerContainerFactory<String, String> sagaKafkaListenerContainerFactory;
 
     @Test
     void contextLoads() {
