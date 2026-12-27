@@ -19,8 +19,8 @@ class EurekaRegistrationConfigurationTest {
             properties.load(input);
         }
 
-        assertEquals("true", properties.getProperty("eureka.client.register-with-eureka"));
-        assertEquals("true", properties.getProperty("eureka.client.fetch-registry"));
+        assertEquals("${EUREKA_CLIENT_REGISTER_WITH_EUREKA:true}", properties.getProperty("eureka.client.register-with-eureka"));
+        assertEquals("${EUREKA_CLIENT_FETCH_REGISTRY:true}", properties.getProperty("eureka.client.fetch-registry"));
         assertEquals("true", properties.getProperty("eureka.client.healthcheck.enabled"));
         assertEquals("true", properties.getProperty("eureka.instance.prefer-ip-address"));
         assertEquals("/actuator/health", properties.getProperty("eureka.instance.health-check-url-path"));
