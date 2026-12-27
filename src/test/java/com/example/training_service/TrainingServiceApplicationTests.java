@@ -10,11 +10,9 @@ import com.example.training_service.service.RefreshTokenService;
 import io.micrometer.tracing.Tracer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -28,11 +26,17 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
                 "org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration," +
+                "org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration," +
-                "org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration," +
-                "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
-        "spring.kafka.bootstrap-servers=",
+                "org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration",
+        "spring.kafka.bootstrap-servers=127.0.0.1:9092",
+        "spring.kafka.listener.auto-startup=false",
         "management.tracing.sampling.probability=0",
+        "eureka.client.enabled=false",
+        "eureka.client.register-with-eureka=false",
+        "eureka.client.fetch-registry=false",
+        "management.health.redis.enabled=false",
+        "spring.flyway.enabled=false",
         "auth.jwt.secret=test-only-jwt-secret-with-at-least-32-bytes"
 })
 @ActiveProfiles("test")
@@ -41,41 +45,35 @@ class TrainingServiceApplicationTests {
     @Autowired
     private Tracer tracer;
 
-    @MockBean
+    @MockitoBean
     private TrainingRepository trainingRepository;
 
-    @MockBean
+    @MockitoBean
     private ExerciseSetRepository exerciseSetRepository;
 
-    @MockBean
+    @MockitoBean
     private UserRepository userRepository;
 
-    @MockBean
+    @MockitoBean
     private RefreshTokenService refreshTokenService;
 
-    @MockBean
+    @MockitoBean
     private ExerciseRepository exerciseRepository;
 
-    @MockBean
+    @MockitoBean
     private OutboxEventRepository outboxEventRepository;
 
-    @MockBean
+    @MockitoBean
     private TrainingCabinetRepository trainingCabinetRepository;
 
-    @MockBean
+    @MockitoBean
     private RedisConnectionFactory redisConnectionFactory;
 
-    @MockBean
+    @MockitoBean
     private KafkaTemplate<String, Object> kafkaTemplate;
 
-    @MockBean
+    @MockitoBean
     private KafkaTemplate<String, String> outboxKafkaTemplate;
-
-    @MockBean
-    private KafkaProperties kafkaProperties;
-
-    @MockBean(name = "sagaKafkaListenerContainerFactory")
-    private ConcurrentKafkaListenerContainerFactory<String, String> sagaKafkaListenerContainerFactory;
 
     @Test
     void contextLoads() {
