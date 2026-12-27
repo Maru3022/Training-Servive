@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
                 "org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration," +
+                "org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
