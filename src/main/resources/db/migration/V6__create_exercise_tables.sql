@@ -20,5 +20,5 @@ CREATE TABLE IF NOT EXISTS exercise_sets (
         FOREIGN KEY (training_id) REFERENCES trainings(id) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS idx_exercise_set_training_id
+CREATE INDEX IF NOT EXISTS idx_exercise_sets_training_id
     ON exercise_sets(training_id);
