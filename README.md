@@ -7,7 +7,7 @@
 [FitFlow overview](https://github.com/Maru3022/project-hub) · [GitHub Actions](https://github.com/Maru3022/Training-Servive/actions) · [Kubernetes guide](K8S-GUIDE.md)
 
 ![Java 17](https://img.shields.io/badge/Java-17-orange?logo=openjdk)
-![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5.0-6DB33F?logo=springboot)
+![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-4.1.4-6DB33F?logo=springboot)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Flyway-4169E1?logo=postgresql)
 ![Kafka](https://img.shields.io/badge/Kafka-events-231F20?logo=apachekafka)
 ![Redis](https://img.shields.io/badge/Redis-cache-DC382D?logo=redis)
