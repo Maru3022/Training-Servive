@@ -37,6 +37,10 @@ public class OutboxProcessor {
         List<OutboxEvent> pending = outboxEventRepository.findDuePending(
                 Status.PENDING, LocalDateTime.now(), org.springframework.data.domain.PageRequest.of(0, 50));
         for (OutboxEvent event : pending) {
+            if (event.getRetryCount() >= event.getMaxRetries()) {
+                publishDeadLetter(event);
+                continue;
+            }
             try {
                 kafkaTemplate.send(event.getTopic(), event.getKey(), event.getPayload())
                         .get(sendTimeoutMs, TimeUnit.MILLISECONDS);
@@ -60,25 +64,30 @@ public class OutboxProcessor {
         event.setRetryCount(attempts);
         event.setErrorMessage(safeMessage(failure));
 
-        if (attempts < event.getMaxRetries()) {
-            long multiplier = 1L << Math.min(attempts - 1, 6);
-            long delay = Math.min(300L, Math.max(1L, retryBaseDelaySeconds) * multiplier);
-            event.setStatus(Status.PENDING);
-            event.setNextAttemptAt(LocalDateTime.now().plusSeconds(delay));
-            event.setProcessedAt(null);
-            outboxEventRepository.save(event);
-            log.warn("Outbox event {} failed; retry {}/{} scheduled in {} seconds",
-                    event.getId(), attempts, event.getMaxRetries(), delay);
+        if (attempts >= event.getMaxRetries()) {
+            publishDeadLetter(event);
             return;
         }
 
+        long multiplier = 1L << Math.min(attempts - 1, 6);
+        long delay = Math.min(300L, Math.max(1L, retryBaseDelaySeconds) * multiplier);
+        event.setStatus(Status.PENDING);
+        event.setNextAttemptAt(LocalDateTime.now().plusSeconds(delay));
+        event.setProcessedAt(null);
+        outboxEventRepository.save(event);
+        log.warn("Outbox event {} failed; retry {}/{} scheduled in {} seconds",
+                event.getId(), attempts, event.getMaxRetries(), delay);
+    }
+
+    private void publishDeadLetter(OutboxEvent event) {
         try {
             ProducerRecord<String, String> deadLetter = new ProducerRecord<>(
                     deadLetterTopic, event.getKey(), event.getPayload());
             deadLetter.headers().add("outbox-event-id",
                     String.valueOf(event.getId()).getBytes(StandardCharsets.UTF_8));
             deadLetter.headers().add("original-topic", event.getTopic().getBytes(StandardCharsets.UTF_8));
-            deadLetter.headers().add("failure-reason", safeMessage(failure).getBytes(StandardCharsets.UTF_8));
+            deadLetter.headers().add("failure-reason",
+                    safeMessage(event.getErrorMessage()).getBytes(StandardCharsets.UTF_8));
             kafkaTemplate.send(deadLetter).get(sendTimeoutMs, TimeUnit.MILLISECONDS);
 
             event.setStatus(Status.DEAD_LETTER);
@@ -105,6 +114,13 @@ public class OutboxProcessor {
         String message = exception.getMessage();
         if (message == null || message.isBlank()) {
             return exception.getClass().getSimpleName();
+        }
+        return message.length() <= 1000 ? message : message.substring(0, 1000);
+    }
+
+    private String safeMessage(String message) {
+        if (message == null || message.isBlank()) {
+            return "Outbox retry budget exhausted";
         }
         return message.length() <= 1000 ? message : message.substring(0, 1000);
     }
