@@ -120,7 +120,7 @@ flowchart LR
 
 | Слой | Технологии |
 |---|---|
-| Runtime | Java 17, Spring Boot 3.5.0 |
+| Runtime | Java 17, Spring Boot 4.1.4 |
 | API | Spring Web, Validation, Springdoc OpenAPI |
 | Persistence | Spring Data JPA, PostgreSQL, Flyway |
 | Cache | Redis |
@@ -194,3 +194,14 @@ kubectl apply -f k8s/monitoring/
 ---
 
 <p align="center"><sub>Training Service · один из доменных компонентов FitFlow</sub></p>
+
+
+## Текущая конфигурация сборки
+
+| Параметр | Версия в текущем `main` |
+|---|---|
+| Java | 17 |
+| Spring Boot | 4.1.4 |
+| Spring Cloud | 2025.1.6 |
+
+Источник истины для этих значений — `pom.xml` текущей ветки. Интеграционный runtime FitFlow может закреплять отдельный проверенный commit сервиса в `fitflow-local/runtime-manifest.json`; такой pin не меняет версию default branch этого репозитория.
